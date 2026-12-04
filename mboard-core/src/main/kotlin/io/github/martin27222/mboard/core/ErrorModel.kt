@@ -145,7 +145,7 @@ class ErrorModel(
      *     ("vertippe" -> "Vertipper": Groß/klein wirkte nur noch × 0,6 statt × 0,2).
      */
     fun weigh(typed: String, candidate: String, touch: TouchInput?, atSentenceStart: Boolean): ProbabilityTypo {
-        val letters: List<WeighedEdit> = Typos.align(typed, candidate) { -ln(rate(it, touch)) }.placed.map { WeighedEdit(it.edit, rate(it, touch), keyDistance(it, touch)) }
+        val letters: List<WeighedEdit> = Typos.align(typed, candidate, transcriptions = true) { -ln(rate(it, touch)) }.placed.map { WeighedEdit(it.edit, rate(it, touch), keyDistance(it, touch)) }
         val case: WeighedEdit? = if (!atSentenceStart && caseDiffers(typed, candidate))
             WeighedEdit(Edit.CaseChanged(candidate.first()), p.caseChanged, keyDistance = null) else null
         val edits: List<WeighedEdit> = letters + listOfNotNull(case)
@@ -157,17 +157,21 @@ class ErrorModel(
     }
 
     /**
-     * Quote eines Schritts: (Fehler + K × Startquote) ÷ (gemeint + K) je Buchstabe, darüber auf dieselbe Art je (Buchstabe davor, Buchstabe).
+     * Quote eines Schritts: (Fehler + K × Startquote) ÷ (gemeint + K) je Buchstabe, darüber auf dieselbe Art je (Buchstabe davor, Buchstabe),
+     * mindestens Untergrenze × Startquote.
      * Buchstabe statt Buchstabe mit Fingerpunkt: g × Dichte(Punkt | gemeinte Taste) ÷ Dichte(Punkt | getroffene Taste) + (1 − g) × Quote, höchstens 1.
      */
     private fun rate(placed: PlacedEdit, touch: TouchInput?): Double {
         val edit: Edit = placed.edit
-        val keys: MeantKeys = meantKeys(edit) ?: return startRate(edit, touch)
+        val start: Double = startRate(edit, touch)
+        val keys: MeantKeys = meantKeys(edit) ?: return start
         val halfLife: Double = config.halfLifeDays
-        val letterRate: Double = (typos.pointsOf(edit.key, nowMs, halfLife) + p.meantPrior * startRate(edit, touch)) /
+        val letterRate: Double = (typos.pointsOf(edit.key, nowMs, halfLife) + p.meantPrior * start) /
             (meant.pointsOf(keys.letter, nowMs, halfLife) + p.meantPrior)
-        val rate: Double = (typos.pointsOf(edit.contextKey, nowMs, halfLife) + p.meantPrior * letterRate) /
+        val learned: Double = (typos.pointsOf(edit.contextKey, nowMs, halfLife) + p.meantPrior * letterRate) /
             (meant.pointsOf(keys.context, nowMs, halfLife) + p.meantPrior)
+        // WHY Untergrenze: gezählt werden nur korrigierte Fehler, eine sinkende Quote ist kein Beleg ([ProbabilityConfig.learnedRateFloor])
+        val rate: Double = maxOf(learned, p.learnedRateFloor * start)
         val ratio: Double = touchRatio(placed, touch) ?: return minOf(1.0, rate)
         return minOf(1.0, p.touchShare * ratio + (1.0 - p.touchShare) * rate)
     }
@@ -177,6 +181,7 @@ class ErrorModel(
 
     private fun meantKeys(edit: Edit): MeantKeys? = when (edit) {
         is Edit.Replaced -> MeantKeys(MeantCounts.letterKey(edit.meant), MeantCounts.contextKey(edit.meant, edit.before))
+        is Edit.Transcribed -> MeantKeys(MeantCounts.letterKey(edit.meant), MeantCounts.contextKey(edit.meant, edit.before))
         is Edit.Omitted -> if (edit.meant == ' ') null else MeantKeys(MeantCounts.letterKey(edit.meant), MeantCounts.contextKey(edit.meant, edit.before))
         // WHY Buchstabe zu viel: jeder gemeinte Buchstabe ist eine Gelegenheit; mit Buchstabe davor: Gelegenheiten = Vorkommen des Buchstabens davor
         is Edit.Extra -> MeantKeys(MeantCounts.ALL_LETTERS, MeantCounts.letterKey(edit.before))
@@ -195,6 +200,8 @@ class ErrorModel(
             val b: KeyPoint? = keys[edit.meant]
             if (a == null || b == null || hypot(a.x - b.x, a.y - b.y) <= p.neighbourRadius) p.substituteNear else p.substituteFar
         }
+        // WHY wie Nachbartaste: Ersatzschreibung ist üblich, kein Griff auf die ferne Taste.  **Annahme**, ohne Beleg
+        is Edit.Transcribed -> p.substituteNear
         is Edit.Omitted -> if (edit.meant == ' ') p.spaceMissing else p.omitted
         is Edit.Extra -> p.extra
         is Edit.Swapped -> p.swapped

@@ -64,6 +64,7 @@ object MBoardPrefs {
     const val PROB_ALPHA: String = "mboard_prob_alpha"
     const val PROB_PAIR_PRIOR: String = "mboard_prob_pair_prior"
     const val PROB_MEANT_PRIOR: String = "mboard_prob_meant_prior"
+    const val PROB_LEARNED_RATE_FLOOR: String = "mboard_prob_learned_rate_floor"
     const val PROB_TOUCH_SHARE: String = "mboard_prob_touch_share"
     const val PROB_FREQUENCY_EXPONENT: String = "mboard_prob_frequency_exponent"
 
@@ -156,6 +157,7 @@ object MBoardPrefs {
             alpha = number(prefs, PROB_ALPHA, d.alpha),
             pairPrior = number(prefs, PROB_PAIR_PRIOR, d.pairPrior),
             meantPrior = number(prefs, PROB_MEANT_PRIOR, d.meantPrior),
+            learnedRateFloor = number(prefs, PROB_LEARNED_RATE_FLOOR, d.learnedRateFloor),
             touchShare = number(prefs, PROB_TOUCH_SHARE, d.touchShare),
             frequencyExponent = number(prefs, PROB_FREQUENCY_EXPONENT, d.frequencyExponent),
             dictionaryScales = dictionaryScales(prefs),

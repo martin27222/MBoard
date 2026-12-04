@@ -71,6 +71,8 @@ fun ProbabilityScreen(onClickBack: () -> Unit) {
                     d.followUpFactor, 1.0..100.0, stringResource(R.string.mboard_prob_follow_up_summary), onChanged = refresh)
                 NumberPreference(stringResource(R.string.mboard_prob_meant_prior), MBoardPrefs.PROB_MEANT_PRIOR,
                     d.meantPrior, 1.0..100_000.0, stringResource(R.string.mboard_prob_meant_prior_summary), onChanged = refresh)
+                NumberPreference(stringResource(R.string.mboard_prob_learned_rate_floor), MBoardPrefs.PROB_LEARNED_RATE_FLOOR,
+                    d.learnedRateFloor, 0.0..1.0, stringResource(R.string.mboard_prob_learned_rate_floor_summary), onChanged = refresh)
                 NumberPreference(stringResource(R.string.mboard_prob_touch_share), MBoardPrefs.PROB_TOUCH_SHARE,
                     d.touchShare, 0.0..1.0, stringResource(R.string.mboard_prob_touch_share_summary), onChanged = refresh)
 

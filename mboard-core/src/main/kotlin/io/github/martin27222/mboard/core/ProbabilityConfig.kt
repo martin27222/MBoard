@@ -142,6 +142,13 @@ data class ProbabilityConfig(
     val caseChanged: Double = 0.08,
     /** K: gemeinte Buchstaben, bis die eigene Fehlerquote zur Hälfte zählt (README_MBOARD_MODELL.md "Vertippen"). */
     val meantPrior: Double = 500.0,
+    /**
+     * Untergrenze einer gelernten Fehlerquote als Anteil ihrer Startquote (1 = nie unter die Startquote; 0 = ohne Untergrenze).
+     * WHY: der Zähler "Fehler" sieht nur Fehler, die korrigiert wurden (Autokorrektur, Korrektur von Hand), der Nenner jeden Buchstaben.
+     *     Eine nach unten gelernte Quote ist daher kein Beleg; korrigiert die Tastatur nicht, sinkt sie weiter (selbstverstärkend:
+     *     "zu viel" fiel auf dem Gerät auf ≈ 0,001 % statt 0,13 %, "hoffdentlcih" und "funtjionieren" blieben, 2026-12-04).
+     */
+    val learnedRateFloor: Double = 1.0,
     /** g: Anteil Glockenkurve gegen Fehler-Tabelle bei "Buchstabe statt Buchstabe" mit Fingerpunkt (E5, Vorgabe Martin). */
     val touchShare: Double = 0.7,
     /** Breite der Glockenkurve (Streuung in Tasten), solange keine Tipps gemessen sind.  WHY 0,3: Nachbau 0,3 bis 0,35 am besten. */
@@ -180,6 +187,7 @@ data class ProbabilityConfig(
         }
         require(neighbourRadius > 0.0) { "neighbourRadius must be > 0, was $neighbourRadius" }
         require(meantPrior > 0.0) { "meantPrior must be > 0, was $meantPrior" }
+        require(learnedRateFloor in 0.0..1.0) { "learnedRateFloor must be in [0,1], was $learnedRateFloor" }
         require(touchShare in 0.0..1.0) { "touchShare must be in [0,1], was $touchShare" }
         require(defaultSpread > 0.0) { "defaultSpread must be > 0, was $defaultSpread" }
         require(correctionPairFactor >= 0.0) { "correctionPairFactor must be >= 0, was $correctionPairFactor" }

@@ -56,12 +56,47 @@ data class ProbabilityDetails(
     val certainty: Double,
 )
 
+/**
+ * Eigene Wörter und Paare einer Entscheidung, einmal erhoben: Wörter mit aktuellem Score, N, Paare nach dem Wort davor und nach jedem
+ * möglichen linken Teil der eigenen Wort-Trennung.
+ * WHY: vorher lief jeder Tastendruck über alle eigenen Wörter für N, ähnliche Wörter, Wortfamilie und noch einmal je Schnittstelle der
+ *     Trennung (bei 13 Buchstaben 10-mal); Gerät 2026-12-04: 12 bis 30 ms je Tastendruck.  Jetzt ein Durchlauf über die Wörter, einer über die Paare.
+ * WHY eingefroren: alle Teile der Entscheidung sehen denselben Stand.
+ */
+class OwnWords private constructor(val scored: List<ScoredWord>, private val followers: Map<String, Map<String, Double>>) {
+    /**
+     * N: Summe aller eigenen Punkte.
+     * WHY je Entscheidung neu statt mitgeführt: jeder Eintrag verblasst ab seinem eigenen Zeitpunkt; eine laufende Summe bräuchte eine zweite Buchführung.
+     */
+    val total: Double = scored.sumOf { it.score }
+
+    /** Eigene Folgewörter nach [prev] mit Paar-Score; nur für das Wort davor und die linken Trennungs-Teile erhoben. */
+    fun followersOf(prev: String): Map<String, Double> = followers[PairStore.normalizedPrev(prev)] ?: emptyMap()
+
+    /** Paare(davor): Summe der eigenen Paar-Punkte nach [prev]. */
+    fun pairsAfter(prev: String): Double = followersOf(prev).values.sum()
+
+    companion object {
+        fun of(input: DecisionInput, data: ScoringData, config: CoreConfig): OwnWords {
+            val scored: List<ScoredWord> = data.words.snapshot().map { ScoredWord(it, Decay.scoreAt(it, input.nowMs, config.halfLifeDays)) }
+            val prevs: Set<String> = (listOfNotNull(PairStore.usablePrev(input.prevWord, input.atSentenceStart, config)) +
+                ProbabilityModel.splitLefts(input.typed, config)).toSet()
+            return OwnWords(scored, data.pairs.followersOf(prevs, input.nowMs, config.halfLifeDays))
+        }
+    }
+}
+
 /** Häufigkeiten für eine Entscheidung.  WHY eine Instanz je Entscheidung: N, Paare(davor) und Anker-f werden einmal erhoben und eingefroren. */
-class FrequencyModel(private val input: DecisionInput, private val data: ScoringData, private val config: CoreConfig) {
+class FrequencyModel(
+    private val input: DecisionInput,
+    private val data: ScoringData,
+    private val config: CoreConfig,
+    private val own: OwnWords = OwnWords.of(input, data, config),
+) {
     private val p: ProbabilityConfig = config.probability
-    val ownTotal: Double = data.words.totalAt(input.nowMs, config.halfLifeDays)
+    val ownTotal: Double = own.total
     val prev: String? = PairStore.usablePrev(input.prevWord, input.atSentenceStart, config)
-    val pairsAfterPrev: Double = prev?.let { data.pairs.totalAfter(it, input.nowMs, config.halfLifeDays) } ?: 0.0
+    val pairsAfterPrev: Double = prev?.let { own.pairsAfter(it) } ?: 0.0
     private val anchorF: MutableMap<String, Int> = HashMap()
 
     /**
@@ -111,9 +146,9 @@ class FrequencyModel(private val input: DecisionInput, private val data: Scoring
     }
 
     /** Eigene Punkte × Profil-Faktor aller Wörter derselben Familie ([WordForms.sameFamily]).  WHY Profil-Faktor: wie [own]. */
-    private fun familyPoints(word: String): Double = data.words.snapshot()
-        .filter { WordForms.sameFamily(word, it.word, p.familyMinStem, p.familyMaxEnding) }
-        .sumOf { Decay.scoreAt(it, input.nowMs, config.halfLifeDays) * data.language.profileFactor(it.profile, config) }
+    private fun familyPoints(word: String): Double = own.scored
+        .filter { WordForms.sameFamily(word, it.entry.word, p.familyMinStem, p.familyMaxEnding) }
+        .sumOf { it.score * data.language.profileFactor(it.entry.profile, config) }
 
     private fun pairPoints(prev: String, word: String, lowerFormCounts: Boolean): Double {
         val forms: List<String> = if (lowerFormCounts) listOf(word, WordForms.lowerFirst(word)).distinct() else listOf(word)
@@ -151,13 +186,14 @@ object ProbabilityModel {
      */
     fun explain(input: DecisionInput, data: ScoringData, config: CoreConfig, isIntendedRetype: Boolean): DecisionReport {
         val p: ProbabilityConfig = config.probability
-        val frequencies = FrequencyModel(input, data, config)
+        val own: OwnWords = OwnWords.of(input, data, config)
+        val frequencies = FrequencyModel(input, data, config, own)
         val errors: ErrorModel = errorModel(input, data, config)
         val conscious: Double = Scoring.personal(input.typed, input.atSentenceStart, input.nowMs, data.conscious, config).score +
             if (isIntendedRetype) 1.0 else 0.0
         val typed: Frequency = frequencies.ofTyped(conscious)
         val typedWeight: Double = typed.value.pow(p.frequencyExponent)
-        val candidates: List<ProbabilityCandidate> = candidateWords(input, data, config)
+        val candidates: List<ProbabilityCandidate> = candidateWords(input, data, own, config)
             .map { weigh(it, input, frequencies, errors, config) }
             // WHY Quelle und Platz als Gleichstand-Regel: dann gilt die Reihenfolge des Originals (E6), eigene Wörter zuletzt
             .sortedWith(compareByDescending<ProbabilityCandidate> { it.weight }.thenByDescending { it.source }.thenBy { it.rank })
@@ -197,7 +233,7 @@ object ProbabilityModel {
      *     das Original nach seiner Vorprüfung nie; ohne Sperre würde z.B. "x12" auf einen Vorschlag gebogen.  Zu kurze Wörter ("is") bleiben erlaubt.
      * WHY eigene Wörter auch bei gültigem Getippten: die Häufigkeit entscheidet, nicht "steht im Wörterbuch" (README_MBOARD_MODELL.md).
      */
-    private fun candidateWords(input: DecisionInput, data: ScoringData, config: CoreConfig): List<Word> {
+    private fun candidateWords(input: DecisionInput, data: ScoringData, own: OwnWords, config: CoreConfig): List<Word> {
         val shape: OwnCandidateBlock = Scoring.shapeBlock(input.typed, config)
         val originalsAllowed: Boolean = input.originalCorrection != null || shape == OwnCandidateBlock.NONE || shape == OwnCandidateBlock.TOO_SHORT
         val originals: List<Word> = if (!originalsAllowed) emptyList() else
@@ -207,19 +243,19 @@ object ProbabilityModel {
                 .take(config.originalSuggestionsConsidered)
                 .mapIndexed { rank, word -> Word(word, CandidateSource.ORIGINAL, rank) }
         val originalWords: Set<String> = originals.map { it.word }.toSet()
-        val own: List<Word> = if (shape != OwnCandidateBlock.NONE) emptyList() else
-            Scoring.nearOwnWords(input.typed, data.words, input.nowMs, config, minScore = 0.0)
+        val ownNear: List<Word> = if (shape != OwnCandidateBlock.NONE) emptyList() else
+            Scoring.nearAmong(input.typed, own.scored.asSequence(), config, minScore = 0.0)
                 .map { Scoring.candidateForm(it.entry.word, input.typed) }
                 .filter { it != input.typed && it !in originalWords }
                 .distinct()
                 .map { Word(it, CandidateSource.OWN, 0) }
-        val ownWords: Set<String> = own.map { it.word }.toSet()
+        val ownWords: Set<String> = ownNear.map { it.word }.toSet()
         val splits: List<Word> = if (shape != OwnCandidateBlock.NONE) emptyList() else
-            splitWords(input, data, config)
+            splitWords(input, data, own, config)
                 .filter { it !in originalWords && it !in ownWords }
                 .distinct()
                 .map { Word(it, CandidateSource.OWN, 0) }
-        return originals + own + splits
+        return originals + ownNear + splits
     }
 
     /**
@@ -233,18 +269,21 @@ object ProbabilityModel {
      * WHY rechts nur eigene Wörter: genau gleiche Wörterbuch-Teile schlägt das Original schon selbst vor; eigene Wörter sind wenige (Zeitbedarf).
      * WHY Schreibweise des rechten Teils wie gelernt: nach dem Leerzeichen steht ein Nomen groß, alles andere wie gespeichert.
      */
-    private fun splitWords(input: DecisionInput, data: ScoringData, config: CoreConfig): List<String> {
-        val typed: String = input.typed
+    private fun splitWords(input: DecisionInput, data: ScoringData, own: OwnWords, config: CoreConfig): List<String> =
+        splitLefts(input.typed, config).filter { isKnownWord(it, input, data, config) }.flatMap { left ->
+            // WHY nur eigene Folgewörter von [left] prüfen: die Bedingung "Wortpaar bekannt" steht fest, bevor der Abstand gerechnet wird
+            val followers: Sequence<ScoredWord> = own.followersOf(left).asSequence()
+                .filter { (_, pairScore) -> pairScore > 0.0 }
+                .mapNotNull { (word, _) -> data.words.get(word)?.let { ScoredWord(it, Decay.scoreAt(it, input.nowMs, config.halfLifeDays)) } }
+            Scoring.nearAmong(input.typed.substring(left.length), followers, config, minScore = 0.0).map { "$left ${it.entry.word}" }
+        }
+
+    /** Mögliche linke Teile einer eigenen Wort-Trennung: Anfänge mit mindestens [ProbabilityConfig.splitMinPart] Buchstaben je Teil, als Wort davor nutzbar. */
+    fun splitLefts(typed: String, config: CoreConfig): List<String> {
         val minPart: Int = config.probability.splitMinPart
         if (typed.length < 2 * minPart) return emptyList()
-        return (minPart..typed.length - minPart).flatMap { cut ->
-            val left: String = typed.substring(0, cut)
-            val prev: String? = PairStore.usablePrev(left, atSentenceStart = false, config)
-            if (prev == null || !isKnownWord(left, input, data, config)) emptyList() else
-                Scoring.nearOwnWords(typed.substring(cut), data.words, input.nowMs, config, minScore = 0.0)
-                    .filter { data.pairs.scoreAt(prev, it.entry.word, input.nowMs, config.halfLifeDays) > 0.0 }
-                    .map { "$left ${it.entry.word}" }
-        }
+        return (minPart..typed.length - minPart).map { typed.substring(0, it) }
+            .filter { PairStore.usablePrev(it, atSentenceStart = false, config) != null }
     }
 
     /** Wort steht in einem Wörterbuch oder hat eigene Punkte (am Satzanfang auch klein gelernt, [Scoring.personal]). */

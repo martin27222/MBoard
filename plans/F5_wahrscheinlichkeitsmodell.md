@@ -66,6 +66,8 @@ Tests im Kern, Wahrscheinlichkeitsmodell mit Startwerten:
 | bearbwiren, Finger auf den Tastengrenzen | bearbeiten |
 | warw, Wort davor „richtig“ | war; nach 3 eigenen Paaren „richtig wäre“: wäre (Erwartung Martin: wäre) |
 | weiterschauen (nur „Weiterschauen“ im Wörterbuch) | Weiterschauen bei Quote 0,08; bleibt erst ab 0,02 (Erwartung Martin: bleibt) |
+| Gerätefälle .109: hoffdentlcih, funtjionieren (gelernte Quoten „zu viel“ ≈ 0,001 %) | hoffentlich, funktionieren (Untergrenze gelernter Quoten) |
+| grossen, eigener Tippfehler „hrossen“ gelernt | großen (ss statt ß = 1 Schritt) |
 
 Dazu: Umschalter wirkt ohne Neustart; Protokoll zeigt beide Modelle; Zeitbedarf je Tastendruck auf dem Gerät gemessen.
 
