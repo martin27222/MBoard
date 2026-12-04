@@ -59,12 +59,18 @@ Tests im Kern, Wahrscheinlichkeitsmodell mit Startwerten:
 | is (deutscher Satz), 2-mal von Hand zu „ist“ geändert | ist |
 | neues Wort, 2-mal getippt, kein häufiges Wort in der Nähe | bleibt |
 | gültiges „Haus“, eigenes „Hans“ mit wenigen Punkten | bleibt |
+| Gerätefälle 2026-12-04 (`DeviceCasesTest`): vertippe (eigenes „vertippen“, „Vertipper“) | bleibt (Wortfamilie) |
+| mussnich | muss nicht (eigene Wort-Trennung, Vorgabe Martin 2026-12-04) |
+| leben (Leben 3-mal häufiger) | bleibt |
+| bearbwiren, Finger auf den Tastengrenzen | bearbeiten |
+| warw, Wort davor „richtig“ | war; nach 3 eigenen Paaren „richtig wäre“: wäre (Erwartung Martin: wäre) |
+| weiterschauen (nur „Weiterschauen“ im Wörterbuch) | Weiterschauen bei Quote 0,08; bleibt erst ab 0,02 (Erwartung Martin: bleibt) |
 
 Dazu: Umschalter wirkt ohne Neustart; Protokoll zeigt beide Modelle; Zeitbedarf je Tastendruck auf dem Gerät gemessen.
 
 ## Nicht Teil
 
-Neuronale Modelle | 3er-Ketten | Nachkorrektur | eigene Wort-Trennung (der Kern wiegt nur Mehrwort-Vorschläge des Originals) | Export (Stufe 4).
+Neuronale Modelle | 3er-Ketten | Nachkorrektur | Export (Stufe 4).
 
 ## Offen / unverifiziert
 

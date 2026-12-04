@@ -1,7 +1,7 @@
 # MBoard Wahrscheinlichkeitsmodell — Formeln und Startwerte
 
 Zweites Bewertungs-Modell neben dem Punkte-Modell (Umschalter).  Entscheidungen, Schritte, Fertig-Kriterium: `plans/F5_wahrscheinlichkeitsmodell.md`.  Regeln des Punkte-Modells: `README_MBOARD_CORE.md`.
-Stand: Schritte 1–4 gebaut: Häufigkeit und Entscheidung (`ProbabilityModel.kt`), Fehler-Modell (`ErrorModel.kt`: Zähler „gemeint“, Quoten, Glockenkurve, Korrektur-Paare, Groß/klein), Wort davor (eigene Paare, Folgewort-Daten), Lernen nach Sicherheit, Einstellungs-Seite „Wahrscheinlichkeitsmodell“ (Startwerte, Umrechnung je Wörterbuch-Sprache).  Alle Zahlen sind Startwerte (`ProbabilityConfig`), geprüft nur im Nachbau und in Kern-Tests (`ProbabilityTest`), nicht im Alltag.
+Stand: Schritte 1–4 gebaut: Häufigkeit und Entscheidung (`ProbabilityModel.kt`), Fehler-Modell (`ErrorModel.kt`: Zähler „gemeint“, Quoten, Glockenkurve, Korrektur-Paare, Groß/klein), Wortfamilie, eigene Wort-Trennung, Wort davor (eigene Paare, Folgewort-Daten), Lernen nach Sicherheit, Einstellungs-Seite „Wahrscheinlichkeitsmodell“ (Startwerte, Umrechnung je Wörterbuch-Sprache).  Alle Zahlen sind Startwerte (`ProbabilityConfig`), geprüft nur im Nachbau und in Kern-Tests (`ProbabilityTest`; Gerätefälle 2026-12-04: `DeviceCasesTest`), nicht im Alltag.
 
 ## Grundidee
 
@@ -39,12 +39,14 @@ Alle Gewichte relativ zu „genau so gemeint“ = 1.
 - Folgewort-Anteil: `getNgramProbability` liefert ohne Paar keinen Wert (`PatriciaTriePolicy::getProbabilityOfWord`, dann zählt f allein), mit Paar ein f zwischen f allein und 255 (`ProbabilityUtils::computeProbabilityForBigram`).  „Paar steht im Wörterbuch“ = f nach dem Wort davor > f allein; umgerechnet mit derselben Skala wie f allein.  **Annahme**: dieser Wert ist auf derselben Skala, nur bedingt auf das Wort davor.  Ob die eingebauten bzw. das eigene DE-Wörterbuch Folgewort-Daten enthalten: unverifiziert.
 - WHY bewusst außerhalb der Mischung: sonst höbe ein häufiges Paar eines Kandidaten den Schutz durch Zurücknehmen auf, weil H₀ mit Kp ÷ (Paare + Kp) schrumpft.
 - `Kp` Start 5: nach 5 eigenen Beobachtungen zählt das Eigene zur Hälfte.  Ohne nutzbares Wort davor (Satzanfang, Zahl, Baustein „Wortpaare“ aus): H(w).  Paar-Punkte bei groß Getipptem auch von der klein beginnenden Form.
+- Wortfamilie (nur Getipptes, nur wenn es im Wörterbuch steht): `eigen` + Familien-Faktor × eigene Punkte verwandter Formen (gleicher Anfang ≥ 4 Buchstaben, Endung je Wort ≤ 2 Buchstaben, ohne Groß/klein; z.B. „vertippe“ ← „vertippen“, „vertippt“, „Vertipper“).  WHY: sonst wird jede seltene Beugungsform zur häufig genutzten korrigiert; der gewollte Fall „sue“ → „sie“ bleibt (keine Familie).  WHY nur mit Wörterbuch: ein Tippfehler („vertippn“) bekäme sonst die Punkte seiner Familie.
+- Eigene Wort-Trennung: linker Teil ein bekanntes Wort (Wörterbuch oder eigene Punkte), rechter Teil ein eigenes Wort im erlaubten Abstand, Teile ≥ 2 Buchstaben („mussnich“ → „muss nicht“).  Gewogen wie ein Mehrwort-Vorschlag.  WHY: das Original bietet Trennung + Tippfehler im rechten Teil nicht an.  Risiko: unbekannte Zusammensetzungen („Tastaturlayout“) können getrennt werden, wenn beide Teile eigene bzw. bekannte Wörter sind und das Ganze in keinem Wörterbuch steht (unverifiziert auf dem Gerät).
 - Mehrwort-Vorschlag: kleinstes H der Wörter (schwächstes Glied, wie beim Sprach-Faktor) × Quote „Leerzeichen fehlt“ je Lücke; Wort davor nur für das erste Wort.  Verworfen: Produkt der H, weil 2 Wörter dann gegen 1 Wort immer verlieren („dothst“ → „do that“ scheiterte im Nachbau).
 
 **Vertippen** (Produkt je Schritt, Zerlegung mit dem höchsten Produkt wie bisher)
 - Quote eines Fehlers: `(Fehler + K × Startquote) ÷ (Zähler gemeint + K)`, zuerst je Buchstabe, dann je (Buchstabe davor, Buchstabe) auf dieselbe Art darüber.  K Start 500 Buchstaben.
   Fehler = Punkte der Fehler-Tabelle (gemeinsam mit dem Punkte-Modell).  Zähler „gemeint“ leer, aber Wörter gelernt (Update): einmalige Erstbefüllung aus den Wörtern beim Start (WHY: die Fehler-Tabelle ist älter; ohne Nenner wären gelernte Quoten vielfach zu hoch).  Zähler „gemeint“: jedes gelernte Wort zählt seine Buchstaben je Buchstabe, je (davor, Buchstabe), dazu Wörter und alle Buchstaben, mit den Punkten des Worts (gleiche Bedingungen wie die Fehler-Tabelle, beide Modelle).  Nenner: statt/fehlt = gemeinter Buchstabe; vertauscht = erster der beiden; zu viel = alle Buchstaben bzw. Vorkommen des Buchstabens davor.  Leerzeichen fehlt und Groß/klein: feste Quote.
-- Groß/klein (erster Buchstabe nur in der Schreibung anders, „leben“ → „Leben“): eigener Schritt mit Quote 0,2, nicht am Satzanfang, ohne F (WHY: sonst würde der Buchstaben-Fehler daneben 3-mal billiger, Groß/klein wirkte nur × 0,6; Fall „vertippe“ → „Vertipper“).  WHY 0,2: bei X = 2 muss die Variante 10-mal so häufig sein (Vorgabe Martin „Faktor 10“, gelesen als Quote 0,2, nicht 10 %).  WHY eigener Schritt: der Vergleich der Buchstaben ignoriert Groß/klein; die Variante kostete sonst nichts.
+- Groß/klein (erster Buchstabe nur in der Schreibung anders, „leben“ → „Leben“): eigener Schritt mit Quote 0,08, nicht am Satzanfang, ohne F (WHY: sonst würde der Buchstaben-Fehler daneben 3-mal billiger, Groß/klein wirkte nur × 0,6; Fall „vertippe“ → „Vertipper“).  WHY 0,08: bei X = 2 muss die Variante 25-mal so häufig sein; Mittelwert zwischen 0,2 („weiterschauen“ → „Weiterschauen“) und 0,02 (bleibt), Vorgabe Martin 2026-12-04.  Mit 0,08 wird „weiterschauen“ weiter korrigiert (Variante ≈ 95-mal so häufig wie U).  WHY eigener Schritt: der Vergleich der Buchstaben ignoriert Groß/klein; die Variante kostete sonst nichts.
 - Startquoten (ohne Beleg, Summe 2 % je Buchstabe): statt 1,0 % (verteilt auf die Nachbartasten) | fehlt 0,67 % | zu viel 0,13 % (5 : 1, Vorgabe Martin) | vertauscht 0,2 % | Leerzeichen fehlt 0,2 %.
 - Buchstabe statt Buchstabe mit Fingerpunkt: `g × Dichte(Punkt | gemeinte Taste) ÷ Dichte(Punkt | getroffene Taste) + (1 − g) × Quote`, höchstens 1.  Dichte = 2D-Glockenkurve; Mitte = Tastenmitte (Versatz ist schon abgezogen), Breite = gemessene Streuung je Taste und Achse aus `FingerStats`, zweistufig aufgefüllt (10 Tipps): Gesamtstreuung mit Startbreite 0,3, Taste mit Gesamtstreuung.  Ohne Fingerpunkt oder Baustein „Tipp-Ort“ aus: nur die Quote.
 - Ab dem 2. Schritt: Faktor × F, höchstens 1.
@@ -77,7 +79,10 @@ Alle Gewichte relativ zu „genau so gemeint“ = 1.
 | Stufe Log-Skala | 1,07 (DE, EN, ES, andere) | Faktor je f-Stufe | gemessen, s. Tabelle oben |
 | HU Rang-Skala | Rang 80 bei Anker-f, 256 Ränge je Stufe, Summe 12 | Zipf-Umrechnung | gemessen am eingebauten Wörterbuch |
 | Mindestanteil Deutsch/Englisch | 8 % (`languageFloor`, bisher 12,5 %; gilt für beide Modelle) | Sprach-Faktor eines englischen Worts im deutschen Satz: 2 × 8 % = 0,16 statt 0,25 | Vorgabe Martin.  Im Nachbau ohne Änderung der Treffer; „is“ bleibt trotzdem (s. unten) |
-| Groß/klein | 0,2 | Quote „erster Buchstabe falsch groß/klein“ | Vorgabe Martin „Faktor 10“ (Lesart s. Formeln).  Nicht im Nachbau |
+| Groß/klein | 0,08 | Quote „erster Buchstabe falsch groß/klein“ | Vorgabe Martin (Mittelwert, s. Formeln).  Nicht im Nachbau |
+| Familien-Faktor | 0,1 | eigene Punkte der Wortfamilie für ein Getipptes aus dem Wörterbuch | ohne Beleg; „vertippe“ bleibt ab 0,02 bei den Gerätewerten.  Nicht im Nachbau |
+| Familie | Anfang ≥ 4 gleich, Endung je Wort ≤ 2 | wann zwei Wörter verwandt sind | ohne Beleg |
+| Trennung | Teile ≥ 2 Buchstaben | eigene Wort-Trennung | ohne Beleg |
 | K | 500 Buchstaben | Tipps, bis die eigene Fehlerquote zur Hälfte zählt | nicht im Nachbau |
 | Kp | 5 | eigene Paar-Beobachtungen bis halbe Wirkung | nicht im Nachbau |
 
@@ -102,7 +107,7 @@ Summe der Startquoten je Buchstabe: 2 % (Größenordnung nach Palin et al. 2019,
 
 ## Offen
 
-- Groß/klein: wirkt nur, wenn das Original die Variante vorschlägt oder sie als eigenes Wort gelernt ist (auf dem Gerät unverifiziert).  Mit Quote 0,2 bleibt „leben“ gegen „Leben“ (16 f-Stufen ≈ 3-fach) stehen; erst ab ≈ 34 Stufen Abstand korrigiert.
+- Groß/klein: wirkt nur, wenn das Original die Variante vorschlägt oder sie als eigenes Wort gelernt ist (auf dem Gerät unverifiziert).  Mit Quote 0,08 bleibt „leben“ gegen „Leben“ (16 f-Stufen ≈ 3-fach) stehen; erst ab ≈ 48 Stufen Abstand korrigiert.
 - Lernen nach Sicherheit senkt die Punkte gültiger Wörter mit häufigem Nachbarn (z.B. „Haus“ neben eigenem „Hans“).  Folge für Wortpaare und Schutz im Punkte-Modell: keine (dort volle Punkte).
 - Ungarisch: die 160 gleichauf liegenden häufigsten Wörter („a“, „és“, „is“) bekommen alle ≈ 0,1 % (Rang 80), echte Anteile liegen höher.  Folge: Ungarisch eher unterschätzt (sicherere Richtung).
 - Mit Schritt 1 (nur Startquoten, ohne Glockenkurve) bleibt „wortlämhe“ stehen: „Wortlänge“ hat im eingebauten DE f 44 (Anteil ≈ 3 · 10⁻⁷), 2 Tippfehler auf Startquote reichen nicht über U.  Erwartung: Schritt 2 (Fingerpunkt) hebt die Quote; nicht nachgerechnet.

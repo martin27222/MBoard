@@ -17,6 +17,18 @@ object WordForms {
     fun upperFirst(word: String): String =
         if (word.isEmpty()) word else word.substring(0, 1).uppercase(Locale.ROOT) + word.substring(1)
 
+    /**
+     * Wortfamilie: gemeinsamer Anfang mindestens [minStem] Buchstaben, danach je Wort höchstens [maxEnding] Buchstaben ("vertippe", "vertippen",
+     * "vertippt", "Vertipper"); ohne Groß/klein.  Gleiche Wörter (bis auf Groß/klein) gehören nicht zur Familie (die zählt das Wort selbst).
+     * WHY nur Endungen: deutsche, englische, spanische Beugung hängt fast nur hinten an.
+     */
+    fun sameFamily(a: String, b: String, minStem: Int, maxEnding: Int): Boolean {
+        val x: String = a.lowercase(Locale.ROOT)
+        val y: String = b.lowercase(Locale.ROOT)
+        val stem: Int = x.zip(y).takeWhile { (c, d) -> c == d }.size
+        return x != y && stem >= minStem && x.length - stem <= maxEnding && y.length - stem <= maxEnding
+    }
+
     fun startsLowercase(word: String): Boolean = word.isNotEmpty() && word[0].isLowerCase()
 
     fun startsUppercase(word: String): Boolean = word.isNotEmpty() && word[0].isUpperCase()

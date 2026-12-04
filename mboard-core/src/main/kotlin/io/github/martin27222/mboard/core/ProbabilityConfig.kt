@@ -136,9 +136,10 @@ data class ProbabilityConfig(
     val spaceMissing: Double = 0.002,
     /**
      * Groß-/Kleinschreibung des ersten Buchstabens anders als getippt ("leben" -> "Leben").
-     * WHY 0,2: Variante muss bei X = 2 mindestens 10-mal so häufig sein (Vorgabe Martin "Faktor 10"; Lesart Quote 0,2, nicht 10 %).
+     * WHY 0,08: Mittelwert zwischen 0,2 ("leben" blieb, "weiterschauen" nicht) und 0,02 (beide bleiben), Vorgabe Martin 2026-12-04.
+     *     Variante muss bei X = 2 mindestens 25-mal so häufig sein.
      */
-    val caseChanged: Double = 0.2,
+    val caseChanged: Double = 0.08,
     /** K: gemeinte Buchstaben, bis die eigene Fehlerquote zur Hälfte zählt (README_MBOARD_MODELL.md "Vertippen"). */
     val meantPrior: Double = 500.0,
     /** g: Anteil Glockenkurve gegen Fehler-Tabelle bei "Buchstabe statt Buchstabe" mit Fingerpunkt (E5, Vorgabe Martin). */
@@ -149,6 +150,21 @@ data class ProbabilityConfig(
     val correctionPairFactor: Double = 7.0,
     /** Kp: eigene Beobachtungen nach demselben Wort davor, bis das Eigene zur Hälfte zählt ("Mit Wort davor"). */
     val pairPrior: Double = 5.0,
+    /**
+     * Wortfamilie: eigene Punkte verwandter Formen (gleicher Anfang, Endung höchstens [familyMaxEnding] Buchstaben anders) zählen so viel mal
+     * für ein Getipptes, das im Wörterbuch steht.  WHY: sonst wird jede seltene Beugungsform zur häufig genutzten korrigiert
+     * ("vertippe" -> "vertippen", Vorgabe Martin 2026-12-04).  WHY 0,1: Startwert ohne Beleg.
+     */
+    val familyFactor: Double = 0.1,
+    /** Höchstens so viele Buchstaben am Ende dürfen sich je Wort unterscheiden, damit zwei Wörter als verwandt gelten. */
+    val familyMaxEnding: Int = 2,
+    /** Gemeinsamer Anfang mindestens so lang.  WHY 4: kurze Wörter ("die", "dies") sind keine Beugungsformen voneinander. */
+    val familyMinStem: Int = 4,
+    /**
+     * Eigene Wort-Trennung: beide Teile mindestens so viele Buchstaben ("mussnich" -> "muss nicht").
+     * WHY 2: einbuchstabige Teile ("a", "I") gäben zu viele zufällige Trennungen.
+     */
+    val splitMinPart: Int = 2,
     /** Umrechnung f -> Anteil je Sprache; fehlende Sprachen: [DictScale.FALLBACK]. */
     val dictionaryScales: Map<String, DictScale> = DictScale.DEFAULTS,
 ) {
@@ -168,6 +184,10 @@ data class ProbabilityConfig(
         require(defaultSpread > 0.0) { "defaultSpread must be > 0, was $defaultSpread" }
         require(correctionPairFactor >= 0.0) { "correctionPairFactor must be >= 0, was $correctionPairFactor" }
         require(pairPrior > 0.0) { "pairPrior must be > 0, was $pairPrior" }
+        require(familyFactor >= 0.0) { "familyFactor must be >= 0, was $familyFactor" }
+        require(familyMaxEnding >= 0) { "familyMaxEnding must be >= 0, was $familyMaxEnding" }
+        require(familyMinStem >= 1) { "familyMinStem must be >= 1, was $familyMinStem" }
+        require(splitMinPart >= 1) { "splitMinPart must be >= 1, was $splitMinPart" }
     }
 
     fun scaleOf(language: String): DictScale = dictionaryScales[language] ?: DictScale.FALLBACK
