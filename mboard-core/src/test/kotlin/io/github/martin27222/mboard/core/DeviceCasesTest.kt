@@ -1,4 +1,4 @@
-// Fehlentscheidungen vom Gerät (Protokolle Martin 2026-12-04, Release ohne PR 39/40) als Regressionstests des Wahrscheinlichkeitsmodells.
+// Fehlentscheidungen vom Gerät (Protokolle Martin 2026-12-04, Release ohne PR 39/40 und Release .109) als Regressionstests des Wahrscheinlichkeitsmodells.
 // WHY eigene Datei: Werte (N ≈ 6.600 eigene Punkte, Anteile im Wörterbuch) stammen aus den Protokollen, nicht aus dem Nachbau wie in ProbabilityTest.
 // Häufigkeitswerte f so gewählt, dass Anteil = 3 % × 1,07^(f − 216) den Protokoll-Anteil trifft (Anker "der" f 216).
 package io.github.martin27222.mboard.core
@@ -27,6 +27,8 @@ class DeviceCasesTest {
             // bearbeiten 9,0e-6
             "bearbeiten" to 96, "Bearbeiten" to 96,
             "Tastatur" to 110, "Wahl" to 130,
+            // Protokolle 12:39–12:42: hoffentlich 0,0049 %, funktionieren 0,0048 %, großen 0,037 %, Größen 0,0014 %
+            "hoffentlich" to 121, "funktionieren" to 121, "großen" to 151, "Größen" to 103, "jetzt" to 170, "ohne" to 175, "gut" to 170,
         ),
     )
 
@@ -118,6 +120,52 @@ class DeviceCasesTest {
         assertEquals(Decision.Correct("bearbeiten"), core.explain("bearbwiren", "bearbeiten", "Bearbeiten", touch = TouchInput(points, qwertz)))
         // ohne Fingerpunkte: 2 Nachbartasten-Fehler auf Startquote liegen unter U
         assertEquals(Decision.KeepTyped, core.explain("bearbwiren", "bearbeiten", "Bearbeiten", touch = TouchInput(points.map { null }, qwertz)))
+    }
+
+    /**
+     * Zähler "gemeint" wie auf dem Gerät (N ≈ 6.900 Wörter ≈ 40.000 Buchstaben), Fehler-Tabelle ohne "zu viel":
+     * die gelernte Quote "d zu viel" fällt dann auf ≈ 0,001 % (Protokoll 0,000935 %).
+     */
+    private fun MBoardCore.typedManyLetters() {
+        val text: List<String> = "das ist jetzt aber wirklich gut und ohne fehler geschrieben wenn man sich hoffentlich nicht vertippt".split(' ')
+        val letters: Int = text.sumOf { it.length }
+        text.forEach { meant.add(it, 40_000.0 / letters, 0L, config.halfLifeDays) }
+    }
+
+    @Test fun longWordWithExtraLetterAndSwapIsCorrectedDespiteLowLearnedRates() {
+        // Gerät 12:39:21: "hoffdentlcih" blieb ("d zu viel" gelernt 0,000935 %, "ic vertauscht" 0,0269 %)
+        val core: MBoardCore = deviceCore(emptyMap())
+        core.typedManyLetters()
+        core.pairs.add("jetzt", "noch", 10.94, 0L, config.halfLifeDays)
+        assertEquals(Decision.Correct("hoffentlich"), core.explain("hoffdentlcih", "hoffentlich", "h öffentlich", prev = "jetzt"))
+        // ohne Untergrenze: wie auf dem Gerät
+        val noFloor: CoreConfig = config.copy(probability = config.probability.copy(learnedRateFloor = 0.0))
+        assertEquals(Decision.KeepTyped, core.explain("hoffdentlcih", "hoffentlich", "h öffentlich", prev = "jetzt", cfg = noFloor))
+    }
+
+    @Test fun missingLetterPlusExtraNeighbourIsCorrected() {
+        // Gerät 12:42:46: "funtjionieren" blieb ("k fehlt" + "j zu viel" 0,000348 %)
+        val core: MBoardCore = deviceCore(mapOf("funktionieren" to 0.98, "funfkioniert" to 0.98, "funktioniert" to 6.93))
+        core.typedManyLetters()
+        core.pairs.add("gut", "so", 16.94, 0L, config.halfLifeDays)
+        assertEquals(Decision.Correct("funktionieren"), core.explain("funtjionieren", "funktionieren", "Funktionären", prev = "gut"))
+        val noFloor: CoreConfig = config.copy(probability = config.probability.copy(learnedRateFloor = 0.0))
+        assertEquals(Decision.KeepTyped, core.explain("funtjionieren", "funktionieren", "Funktionären", prev = "gut", cfg = noFloor))
+    }
+
+    @Test fun ssForSharpSIsOneStepAndBeatsLearnedTypo() {
+        // Gerät 12:41:49: "grossen" -> "hrossen" (eigener, gelernter Tippfehler); "ss statt ß" kostete 2 Schritte
+        val core: MBoardCore = deviceCore(mapOf("hrossen" to 0.98, "grosser" to 1.84, "grosse" to 0.57, "gross" to 5.0, "Größen" to 0.98))
+        core.typedManyLetters()
+        core.pairs.add("ohne", "dass", 1.99, 0L, config.halfLifeDays)
+        assertEquals(Decision.Correct("großen"), core.explain("grossen", "Größen", "frissen", "großen", prev = "ohne"))
+    }
+
+    @Test fun transcriptionIsOneStepOnlyForProbabilityModel() {
+        val edits: List<Edit> = Typos.align("grossen", "großen", transcriptions = true) { 1.0 }.edits
+        assertEquals(listOf<Edit>(Edit.Transcribed("ss", 'ß', 'o')), edits)
+        assertEquals(2, Typos.align("grossen", "großen") { 1.0 }.edits.size)
+        assertEquals(listOf<Edit>(Edit.Transcribed("ue", 'ü', 'f')), Typos.align("fuer", "für", transcriptions = true) { 1.0 }.edits)
     }
 
     @Test fun familyMeansSameStemWithShortEndings() {

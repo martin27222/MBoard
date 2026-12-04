@@ -45,7 +45,9 @@ Alle Gewichte relativ zu „genau so gemeint“ = 1.
 
 **Vertippen** (Produkt je Schritt, Zerlegung mit dem höchsten Produkt wie bisher)
 - Quote eines Fehlers: `(Fehler + K × Startquote) ÷ (Zähler gemeint + K)`, zuerst je Buchstabe, dann je (Buchstabe davor, Buchstabe) auf dieselbe Art darüber.  K Start 500 Buchstaben.
+  Untergrenze: gelernte Quote mindestens Untergrenze × Startquote (Start 1 = nie unter die Startquote).  WHY: gezählt werden nur korrigierte Fehler (Autokorrektur, Korrektur von Hand), der Nenner zählt jeden Buchstaben; korrigiert die Tastatur nicht, sinkt die Quote weiter (selbstverstärkend).  Gerät 2026-12-04: „zu viel“ ≈ 0,001 % statt 0,13 %, „hoffdentlcih“ und „funtjionieren“ blieben stehen.  Verworfen: ohne Untergrenze (s. Grund); nach unten Gelerntes ist kein Beleg.
   Fehler = Punkte der Fehler-Tabelle (gemeinsam mit dem Punkte-Modell).  Zähler „gemeint“ leer, aber Wörter gelernt (Update): einmalige Erstbefüllung aus den Wörtern beim Start (WHY: die Fehler-Tabelle ist älter; ohne Nenner wären gelernte Quoten vielfach zu hoch).  Zähler „gemeint“: jedes gelernte Wort zählt seine Buchstaben je Buchstabe, je (davor, Buchstabe), dazu Wörter und alle Buchstaben, mit den Punkten des Worts (gleiche Bedingungen wie die Fehler-Tabelle, beide Modelle).  Nenner: statt/fehlt = gemeinter Buchstabe; vertauscht = erster der beiden; zu viel = alle Buchstaben bzw. Vorkommen des Buchstabens davor.  Leerzeichen fehlt und Groß/klein: feste Quote.
+- Umschreibung ohne eigene Taste: „ss“ statt „ß“, „ae“/„oe“/„ue“ statt „ä“/„ö“/„ü“ ist 1 Schritt (Quote und Schlüssel wie „s statt ß“, Startquote wie Nachbartaste, **Annahme**).  Nur im Wahrscheinlichkeitsmodell.  WHY: als 2 Schritte („s statt ß“ + „s zu viel“) gewann der gelernte Tippfehler „hrossen“ gegen „großen“ (Gerät 2026-12-04).
 - Groß/klein (erster Buchstabe nur in der Schreibung anders, „leben“ → „Leben“): eigener Schritt mit Quote 0,08, nicht am Satzanfang, ohne F (WHY: sonst würde der Buchstaben-Fehler daneben 3-mal billiger, Groß/klein wirkte nur × 0,6; Fall „vertippe“ → „Vertipper“).  WHY 0,08: bei X = 2 muss die Variante 25-mal so häufig sein; Mittelwert zwischen 0,2 („weiterschauen“ → „Weiterschauen“) und 0,02 (bleibt), Vorgabe Martin 2026-12-04.  Mit 0,08 wird „weiterschauen“ weiter korrigiert (Variante ≈ 95-mal so häufig wie U).  WHY eigener Schritt: der Vergleich der Buchstaben ignoriert Groß/klein; die Variante kostete sonst nichts.
 - Startquoten (ohne Beleg, Summe 2 % je Buchstabe): statt 1,0 % (verteilt auf die Nachbartasten) | fehlt 0,67 % | zu viel 0,13 % (5 : 1, Vorgabe Martin) | vertauscht 0,2 % | Leerzeichen fehlt 0,2 %.
 - Buchstabe statt Buchstabe mit Fingerpunkt: `g × Dichte(Punkt | gemeinte Taste) ÷ Dichte(Punkt | getroffene Taste) + (1 − g) × Quote`, höchstens 1.  Dichte = 2D-Glockenkurve; Mitte = Tastenmitte (Versatz ist schon abgezogen), Breite = gemessene Streuung je Taste und Achse aus `FingerStats`, zweistufig aufgefüllt (10 Tipps): Gesamtstreuung mit Startbreite 0,3, Taste mit Gesamtstreuung.  Ohne Fingerpunkt oder Baustein „Tipp-Ort“ aus: nur die Quote.
@@ -84,6 +86,8 @@ Alle Gewichte relativ zu „genau so gemeint“ = 1.
 | Familie | Anfang ≥ 4 gleich, Endung je Wort ≤ 2 | wann zwei Wörter verwandt sind | ohne Beleg |
 | Trennung | Teile ≥ 2 Buchstaben | eigene Wort-Trennung | ohne Beleg |
 | K | 500 Buchstaben | Tipps, bis die eigene Fehlerquote zur Hälfte zählt | nicht im Nachbau |
+| Untergrenze gelernter Quoten | 1 × Startquote | gelernte Quote fällt nicht darunter | Nachbau ohne gelernte Tabelle = Startquoten; Gerät ohne Untergrenze s. Formeln.  Vorgabe Martin offen (Karte 2026-12-04) |
+| Umschreibung (ss/ae/oe/ue) | wie Nachbartaste (0,17 %) | Startquote, bis „s statt ß“ usw. gelernt ist | ohne Beleg |
 | Kp | 5 | eigene Paar-Beobachtungen bis halbe Wirkung | nicht im Nachbau |
 
 Summe der Startquoten je Buchstabe: 2 % (Größenordnung nach Palin et al. 2019, Zahl nicht nachgeprüft; misst Fehler nach Korrektur).  Die eigenen Zähler ersetzen sie.
@@ -111,5 +115,5 @@ Summe der Startquoten je Buchstabe: 2 % (Größenordnung nach Palin et al. 2019,
 - Lernen nach Sicherheit senkt die Punkte gültiger Wörter mit häufigem Nachbarn (z.B. „Haus“ neben eigenem „Hans“).  Folge für Wortpaare und Schutz im Punkte-Modell: keine (dort volle Punkte).
 - Ungarisch: die 160 gleichauf liegenden häufigsten Wörter („a“, „és“, „is“) bekommen alle ≈ 0,1 % (Rang 80), echte Anteile liegen höher.  Folge: Ungarisch eher unterschätzt (sicherere Richtung).
 - Mit Schritt 1 (nur Startquoten, ohne Glockenkurve) bleibt „wortlämhe“ stehen: „Wortlänge“ hat im eingebauten DE f 44 (Anteil ≈ 3 · 10⁻⁷), 2 Tippfehler auf Startquote reichen nicht über U.  Erwartung: Schritt 2 (Fingerpunkt) hebt die Quote; nicht nachgerechnet.
-- Zeitbedarf je Tastendruck auf dem Gerät: im Entscheidungs-Protokoll („Rechenzeit“), noch nicht gemessen.
+- Zeitbedarf je Tastendruck: Gerät 2026-12-04 12 bis 30 ms (vor dem Umbau).  Jetzt je Entscheidung ein Durchlauf über die eigenen Wörter und einer über die Paare (`OwnWords`); am PC 7,3 → 3,0 ms (7.000 Wörter, 13 Buchstaben).  Gerät neu messen.
 - Weitere offene Punkte → Plan, Abschnitt „Offen / unverifiziert“.

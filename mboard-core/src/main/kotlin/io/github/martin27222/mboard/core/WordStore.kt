@@ -111,15 +111,7 @@ class WordStore(initial: Collection<WordEntry>, private val sink: WordSink, priv
 
     fun snapshot(): List<WordEntry> = map.values.toList()
 
-    /**
-     * Summe aller aktuellen Scores (N im Wahrscheinlichkeitsmodell, [FrequencyModel]).
-     * WHY je Aufruf neu statt mitgeführt: jeder Eintrag verblasst ab seinem eigenen Zeitpunkt; eine laufende Summe bräuchte eine zweite Buchführung.
-     */
-    fun totalAt(nowMs: Long, halfLifeDays: Double): Double = map.values.sumOf { Decay.scoreAt(it, nowMs, halfLifeDays) }
 
-    /** Wie [totalAt], nur Einträge, deren Schlüssel mit [prefix] beginnt ([PairStore.totalAfter]).  WHY ohne [snapshot]: keine Kopie je Tastendruck. */
-    fun totalWithPrefix(prefix: String, nowMs: Long, halfLifeDays: Double): Double =
-        map.values.filter { it.word.startsWith(prefix) }.sumOf { Decay.scoreAt(it, nowMs, halfLifeDays) }
 
     private companion object {
         const val UNDO_EPSILON: Double = 1e-6

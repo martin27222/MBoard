@@ -46,6 +46,17 @@ sealed interface Edit {
     }
 
     /**
+     * Umlaut oder ß ohne eigene Taste umschrieben ([typed] "ss" statt [meant] "ß", "ae" statt "ä"); nur im Wahrscheinlichkeitsmodell.
+     * WHY ein Schritt: "grossen" statt "großen" ist eine übliche Ersatzschreibung, kein doppelter Tippfehler ("s statt ß" + "s zu viel");
+     *     als 2 Schritte gewann der gelernte Tippfehler "hrossen" (Gerät 2026-12-04).
+     * WHY Schlüssel von "Buchstabe statt Buchstabe" ("r:sß"): derselbe Fehler (ß nicht getippt); gelernt wird er über [Typos.learnable] ohnehin so.
+     */
+    data class Transcribed(val typed: String, val meant: Char, override val before: Char) : Edit {
+        override val key: String get() = "r:${typed.first()}$meant"
+        override val label: String get() = "$typed statt $meant"
+    }
+
+    /**
      * Erster Buchstabe groß statt klein oder umgekehrt ("leben" getippt, "Leben" gemeint); nur im Wahrscheinlichkeitsmodell.
      * WHY eigener Schritt: [Typos.align] vergleicht ohne Groß-/Kleinschreibung; die Variante kostete sonst nichts und gewänne schon bei doppelter Häufigkeit.
      * Nicht gelernt (feste Quote [ProbabilityConfig.caseChanged]).
@@ -83,7 +94,7 @@ object Typos {
      * Zerlegt den Weg von [typed] zu [meant] in Schritte mit der kleinsten Kostensumme ([cost] je Schritt und Stelle, > 0).
      * Ohne Groß-/Kleinschreibung, wie [Similarity.distance].
      */
-    fun align(typed: String, meant: String, cost: (PlacedEdit) -> Double): Alignment {
+    fun align(typed: String, meant: String, transcriptions: Boolean = false, cost: (PlacedEdit) -> Double): Alignment {
         val s: String = typed.lowercase(Locale.ROOT)
         val t: String = meant.lowercase(Locale.ROOT)
         val origin = Step(null, 0, 0, 0.0)
@@ -92,7 +103,7 @@ object Typos {
         for (i in 0..s.length) {
             for (j in 0..t.length) {
                 if (i == 0 && j == 0) continue
-                cells[i][j] = stepsInto(s, t, i, j).map { (edit, fromI, fromJ) ->
+                cells[i][j] = stepsInto(s, t, i, j, transcriptions).map { (edit, fromI, fromJ) ->
                     // WHY fromI: erstes getipptes Zeichen, das der Schritt verbraucht
                     val placed: PlacedEdit? = edit?.let { PlacedEdit(it, fromI) }
                     Step(placed, fromI, fromJ, cells[fromI][fromJ].cost + (placed?.let(cost) ?: 0.0))
@@ -105,15 +116,28 @@ object Typos {
         return Alignment(path.mapNotNull { it.edit }.reversed(), cells[s.length][t.length].cost)
     }
 
-    /** Mögliche letzte Schritte in die Zelle ([i] Buchstaben getippt, [j] gemeint): Schritt und Vorgänger-Zelle. */
-    private fun stepsInto(s: String, t: String, i: Int, j: Int): List<Triple<Edit?, Int, Int>> = listOfNotNull(
+    /** Umschreibungen ohne eigene Taste ([Edit.Transcribed]): gemeinter Buchstabe -> getippte Ersatzschreibung. */
+    val TRANSCRIPTIONS: Map<Char, String> = mapOf('ß' to "ss", 'ä' to "ae", 'ö' to "oe", 'ü' to "ue")
+
+    /**
+     * Mögliche letzte Schritte in die Zelle ([i] Buchstaben getippt, [j] gemeint): Schritt und Vorgänger-Zelle.
+     * [transcriptions]: auch [Edit.Transcribed] (nur Wahrscheinlichkeitsmodell; WHY: Punkte-Modell bleibt als Vergleich unverändert, E8).
+     */
+    private fun stepsInto(s: String, t: String, i: Int, j: Int, transcriptions: Boolean): List<Triple<Edit?, Int, Int>> = listOfNotNull(
         if (i > 0 && j > 0 && s[i - 1] == t[j - 1]) Triple(null, i - 1, j - 1) else null,
         if (i > 0 && j > 0 && s[i - 1] != t[j - 1]) Triple(Edit.Replaced(s[i - 1], t[j - 1], before(t, j - 1)), i - 1, j - 1) else null,
         if (i > 0) Triple(Edit.Extra(s[i - 1], before(t, j)), i - 1, j) else null,
         if (j > 0) Triple(Edit.Omitted(t[j - 1], before(t, j - 1)), i, j - 1) else null,
         if (i > 1 && j > 1 && s[i - 1] != s[i - 2] && s[i - 1] == t[j - 2] && s[i - 2] == t[j - 1])
             Triple(Edit.Swapped(t[j - 2], t[j - 1], before(t, j - 2)), i - 2, j - 2) else null,
+        if (transcriptions && i > 1 && j > 0) transcribed(s, t, i, j)?.let { Triple(it, i - 2, j - 1) } else null,
     )
+
+    /** Schritt "die letzten 2 getippten Buchstaben umschreiben den gemeinten Buchstaben j − 1", sonst null. */
+    private fun transcribed(s: String, t: String, i: Int, j: Int): Edit.Transcribed? {
+        val replacement: String = TRANSCRIPTIONS[t[j - 1]] ?: return null
+        return if (s.substring(i - 2, i) == replacement) Edit.Transcribed(replacement, t[j - 1], before(t, j - 1)) else null
+    }
 
     /**
      * Schritte, die aus "[typed] getippt, [meant] gemeint" gelernt werden; leer, wenn das kein plausibler Tippfehler ist

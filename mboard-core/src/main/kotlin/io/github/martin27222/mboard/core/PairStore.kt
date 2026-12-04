@@ -12,9 +12,22 @@ class PairStore(private val store: WordStore) {
     fun scoreAt(prev: String, word: String, nowMs: Long, halfLifeDays: Double): Double =
         store.scoreAt(key(prev, word), nowMs, halfLifeDays)
 
-    /** Summe aller Paar-Punkte nach [prev] (Paare(davor) im Wahrscheinlichkeitsmodell). */
-    fun totalAfter(prev: String, nowMs: Long, halfLifeDays: Double): Double =
-        store.totalWithPrefix(normalizedPrev(prev) + SEPARATOR, nowMs, halfLifeDays)
+    /**
+     * Eigene Paare nach jedem Wort aus [prevs]: Wort davor (klein) -> (Wort -> aktueller Score), in einem Durchlauf.
+     * WHY ein Durchlauf für alle: das Wahrscheinlichkeitsmodell braucht Paare(davor) und die Folgewörter jedes Trennungs-Teils ([OwnWords]).
+     */
+    fun followersOf(prevs: Set<String>, nowMs: Long, halfLifeDays: Double): Map<String, Map<String, Double>> {
+        val wanted: Set<String> = prevs.map { normalizedPrev(it) }.toSet()
+        if (wanted.isEmpty()) return emptyMap()
+        return store.snapshot()
+            .mapNotNull { entry ->
+                val cut: Int = entry.word.indexOf(SEPARATOR)
+                val prev: String = if (cut > 0) entry.word.substring(0, cut) else return@mapNotNull null
+                if (prev in wanted) Triple(prev, entry.word.substring(cut + 1), Decay.scoreAt(entry, nowMs, halfLifeDays)) else null
+            }
+            .groupBy({ it.first }, { it.second to it.third })
+            .mapValues { (_, followers) -> followers.toMap() }
+    }
 
     fun add(prev: String, word: String, points: Double, nowMs: Long, halfLifeDays: Double) {
         store.add(key(prev, word), points, nowMs, halfLifeDays, parts = emptyMap())
@@ -55,7 +68,7 @@ class PairStore(private val store: WordStore) {
     companion object {
         private const val SEPARATOR: String = " "
 
-        private fun normalizedPrev(prev: String): String = prev.lowercase(Locale.ROOT)
+        fun normalizedPrev(prev: String): String = prev.lowercase(Locale.ROOT)
 
         private fun key(prev: String, word: String): String = normalizedPrev(prev) + SEPARATOR + word
 

@@ -136,6 +136,9 @@ data class DecisionReport(
     val candidates: List<WeightedCandidate> get() = (details as? ModelDetails.Points)?.candidates ?: emptyList()
 }
 
+/** Gelerntes Wort mit aktuellem (verblasstem) Score. */
+class ScoredWord(val entry: WordEntry, val score: Double)
+
 /** Gelerntes Wort im erlaubten Abstand zum Getippten ([Scoring.nearOwnWords]). */
 class NearWord(val entry: WordEntry, val score: Double, val distance: Int)
 
@@ -414,13 +417,18 @@ object Scoring {
      * Gelernte Wörter im erlaubten Abstand zum Getippten mit aktuellem Score mindestens [minScore].
      * WHY gespeicherter Score als Vorfilter: er ist die Obergrenze des aktuellen -> billig vor der Abstandsrechnung.
      */
-    fun nearOwnWords(typed: String, words: WordStore, nowMs: Long, config: CoreConfig, minScore: Double): List<NearWord> {
+    fun nearOwnWords(typed: String, words: WordStore, nowMs: Long, config: CoreConfig, minScore: Double): List<NearWord> =
+        nearAmong(typed, words.snapshot().asSequence().filter { it.score >= minScore }.map { ScoredWord(it, Decay.scoreAt(it, nowMs, config.halfLifeDays)) },
+            config, minScore)
+
+    /** Wie [nearOwnWords], über schon bewertete Wörter ([OwnWords], ein Durchlauf je Entscheidung). */
+    fun nearAmong(typed: String, scored: Sequence<ScoredWord>, config: CoreConfig, minScore: Double): List<NearWord> {
         val maxDistance: Int = Similarity.maxDistanceFor(typed.length, config.lettersPerTypo)
         if (maxDistance < 0) return emptyList()
-        return words.snapshot().asSequence()
+        return scored
             .filter { it.score >= minScore }
-            .map { NearWord(it, Decay.scoreAt(it, nowMs, config.halfLifeDays), Similarity.distance(typed, it.word, maxDistance)) }
-            .filter { it.score >= minScore && it.distance <= maxDistance }
+            .map { NearWord(it.entry, it.score, Similarity.distance(typed, it.entry.word, maxDistance)) }
+            .filter { it.distance <= maxDistance }
             .toList()
     }
 
