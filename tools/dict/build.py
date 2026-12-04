@@ -1,4 +1,5 @@
-"""Baut main_de neu: zählt Wörter und Wortpaare aus Leipzig + OpenSubtitles in EINEM Durchlauf und vergleicht mit main_de.
+"""Baut main_<sprache> neu: zählt Wörter und Wortpaare aus Leipzig + OpenSubtitles in EINEM Durchlauf und vergleicht mit
+der HeliBoard-Basis.  Sprache aus DICT_LANG (languages.py).
 WHY Neuzählen statt Mischen: eine Zählung = eine einheitliche Häufigkeitsskala (f) für alle Quellen."""
 import gzip
 import json
@@ -20,7 +21,8 @@ from wordlist_combined import DictionaryHeader, WordlistCombined  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_dict import BODY_LIMIT, body_size, find_problems  # noqa: E402
-from word_filter import FilterConfig, Lexicon, classify, is_ok  # noqa: E402
+from languages import from_env  # noqa: E402
+from word_filter import Lexicon, classify, is_ok  # noqa: E402
 
 # ---- Konfiguration (alle Schwellen an EINER Stelle) ----
 TEST_EVERY = 50            # jede 50. Zeile = Testsatz, nie gezählt
@@ -29,10 +31,9 @@ MAX_TEST_PAIRS = 400_000   # je Quellgruppe
 # an Paaren kosten (gleiche Zählung, je Variante eigenes Wörterbuch + Trefferquote); ausgeliefert wird FINAL.
 NO_NEW_WORDS = 10 ** 12            # Variante „keine neuen Wörter“ = Vergleichsbasis (alle Paare für alte Wörter)
 NEW_WORD_VARIANTS = (10, 20, 30, NO_NEW_WORDS)   # Mindestanzahl je Variante
-NEW_WORD_FINAL = 10                # Variante, die als main_de_mboard.dict ausgegeben wird
+NEW_WORD_FINAL = 10                # Variante, die als main_<sprache>_mboard.dict ausgegeben wird
 NEW_WORD_MIN_LEIPZIG = 2           # davon in Leipzig.  WHY: reine Untertitel-Wörter sind oft Namen oder Vulgäres
 CANDIDATE_LIST_MIN = 5             # candidates.tsv.gz: alle unbekannten Wörter ab dieser Anzahl, mit Filter-Grund
-FILTER = FilterConfig(case_ratio=0.05, typo_ratio=50, min_part=3, max_abbrev=5)
 PAIR_MIN_COUNT = 3         # Wortpaar erst ab 3 (gewichteten) Vorkommen
 PAIR_MIN_PROB = 0.002      # und P(b|a) ≥ 0,2 %
 MAX_NEXT = 12              # Folgewörter je Wort.  WHY >3: Paare stützen auch die Korrektur, nicht nur die Leiste
@@ -47,6 +48,8 @@ MAX_BUILD_ATTEMPTS = 5
 DIAGNOSE = os.environ.get("DIAGNOSE") == "1"  # 1 = nur Kandidatenliste ausgeben, kein Wörterbuch bauen
 TMP = os.environ.get("RUNNER_TEMP", "/tmp") + "/pairs"
 V_OLD = 0
+LANG = from_env()
+NAME = f"main_{LANG.code}_mboard"   # Ausgabedateien NAME.dict / NAME.combined.gz
 
 WORD_RE = regex.compile(r"^\p{L}[\p{L}'-]*(?<!['-])$")
 LEAD = "\"'„“”‚‘»«([{<*_¿¡"
@@ -120,9 +123,9 @@ def resolve(word: str, at_start: bool, vocab: dict):
 
 
 def read_vocab() -> tuple[list[str], dict[str, int], dict[str, list[str]]]:
-    """Liest main_de.combined schlank: Wörter + alte Folgewörter (Reihenfolge = Rang)."""
+    """Liest die Basis-Wortliste schlank: Wörter + alte Folgewörter (Reihenfolge = Rang)."""
     words, old_next, cur = [], {}, None
-    with open(f"{DATA}/main_de.combined", encoding="utf-8") as f:
+    with open(f"{DATA}/base.combined", encoding="utf-8") as f:
         for line in f:
             s = line.strip()
             if s.startswith("word="):
@@ -166,15 +169,18 @@ def count_oov(sources: list, vocab: dict) -> tuple[dict[str, Counter], dict[str,
 
 
 def hunspell_lookup():
-    """Hunspell de_DE als Funktion (spylls, langsam → nur bei Bedarf aufrufen)."""
+    """Hunspell der Sprache als Funktion (spylls, langsam → nur bei Bedarf aufrufen)."""
     from spylls.hunspell import Dictionary
-    d = Dictionary.from_files(f"{DATA}/de_DE_frami")
+    d = Dictionary.from_files(f"{DATA}/spell")
     return lambda w: bool(d.lookuper(w, capitalization=False, allow_nosuggest=False))
 
 
-def load_english() -> frozenset:
-    """Wörter + Stämme aus Hunspell en_US (.dic ohne Affix-Auflösung).  Nur Filter, wird nicht ausgeliefert."""
-    with open(f"{DATA}/en_US.dic", encoding="utf-8", errors="replace") as f:
+def load_foreign() -> frozenset:
+    """Wörter + Stämme der Fremdsprachen-Hunspell-Liste (.dic ohne Affix-Auflösung); leer, wenn die Sprache keine hat.
+    Nur Filter, wird nicht ausgeliefert."""
+    if LANG.foreign_hunspell is None:
+        return frozenset()
+    with open(f"{DATA}/foreign.dic", encoding="utf-8", errors="replace") as f:
         next(f)  # erste Zeile = Anzahl
         return frozenset(line.split("/")[0].strip() for line in f if line.strip())
 
@@ -183,9 +189,8 @@ def load_review() -> dict[str, str]:
     """KI-Durchsicht (README_BUILD_DICTS.md): Wort → Grund, überstimmt den Filter.  Ein Wort je Zeile.
     WHY Dateien im Repo: Bau bleibt wiederholbar, Listen von Hand korrigierbar."""
     out: dict[str, str] = {}
-    for name, reason in (("review_drop.txt", "ki_raus"), ("review_add.txt", "ok_ki")):
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
-        with open(path, encoding="utf-8") as f:
+    for name, reason in (("drop.txt", "ki_raus"), ("add.txt", "ok_ki")):
+        with open(LANG.review_path(name), encoding="utf-8") as f:
             for line in f:
                 w = line.strip()
                 if w in out:
@@ -199,14 +204,14 @@ def load_review() -> dict[str, str]:
 def classify_candidates(oov: dict[str, Counter], words: list[str], known: list[int]) -> list[tuple]:
     """Alle unbekannten Wörter ab CANDIDATE_LIST_MIN mit Filter-Grund: (wort, gesamt, leipzig, untertitel, grund)."""
     total = oov["leipzig"] + oov["subtitles"]
-    lex = Lexicon(known=dict(zip(words, known)), english=load_english(), spelled_ok=hunspell_lookup())
+    lex = Lexicon(known=dict(zip(words, known)), foreign=load_foreign(), spelled_ok=hunspell_lookup())
     override = load_review()
     cands = [(w, c) for w, c in total.most_common() if c >= CANDIDATE_LIST_MIN]
     log(f"kandidaten ab {CANDIDATE_LIST_MIN}: {len(cands):,}")
     out = []
     t0 = time.time()
     for n, (w, c) in enumerate(cands):
-        reason = override[w] if w in override else classify(w, c, lex, FILTER)
+        reason = override[w] if w in override else classify(w, c, lex, LANG.filter)
         out.append((w, c, oov["leipzig"][w], oov["subtitles"][w], reason))
         if n % 50_000 == 0:
             log(f"filter {n:,}/{len(cands):,} {time.time() - t0:.0f}s")
@@ -364,7 +369,7 @@ def make_dict(wl, words: list, ids: list[int], nxt: dict, dict_path: str) -> int
     """Schreibt .combined (Wörter ids), ruft dicttool, gibt Körpergröße zurück."""
     for i in ids:
         wl.words[words[i]].bigrams = {words[b]: fv for b, fv, _ in nxt.get(i, [])}
-    comb = f"{OUT}/main_de_mboard.combined"
+    comb = f"{OUT}/{NAME}.combined"
     wl.write_to_file(comb)
     r = subprocess.run(["java", "-Xmx5g", "-jar", f"{DATA}/dicttool_aosp.jar", "makedict", "-s", comb, "-d", dict_path],
                        capture_output=True, text=True)
@@ -421,8 +426,8 @@ def evaluate(test, old_next: dict, new_next: dict, words: list) -> dict:
 
 
 def wordlist_for(ids: list[int], words: list, f: np.ndarray):
-    """Ausgabe-Wortliste einer Variante: Attribute aus main_de behalten, f neu, neue Wörter dazu."""
-    wl = WordlistCombined.read_from_file(f"{DATA}/main_de.combined")
+    """Ausgabe-Wortliste einer Variante: Attribute der Basis behalten, f neu, neue Wörter dazu."""
+    wl = WordlistCombined.read_from_file(f"{DATA}/base.combined")
     for i in ids:
         w = words[i]
         attr = wl.words.get(w)
@@ -433,7 +438,7 @@ def wordlist_for(ids: list[int], words: list, f: np.ndarray):
         elif not attr.not_a_word:  # WHY: reine Kürzel-Einträge behalten ihr f
             attr.f = int(f[i])
     old_h = wl.header
-    wl.header = DictionaryHeader(old_h.locale, old_h.type, "Deutsch (MBoard: Leipzig + OpenSubtitles)",
+    wl.header = DictionaryHeader(old_h.locale, old_h.type, LANG.description,
                                  old_h.version + 1, int(time.time()))
     return wl
 
@@ -467,7 +472,7 @@ def main() -> None:
     global V_OLD
     words, vocab, old_next = read_vocab()
     V_OLD = len(words)
-    log(f"main_de: {V_OLD:,} Wörter, {len(old_next):,} mit Folgewörtern, "
+    log(f"basis {LANG.code}: {V_OLD:,} Wörter, {len(old_next):,} mit Folgewörtern, "
         f"{sum(map(len, old_next.values())):,} Paare")
 
     oov, tokens, known = count_oov(sources, vocab)
@@ -495,22 +500,20 @@ def main() -> None:
     final_next: dict = {}
     for m in sorted(NEW_WORD_VARIANTS, key=lambda m: m == NEW_WORD_FINAL):
         metrics, used = build_variant(m, cands, words, vocab, f, all_next, test, test_tokens, test_uni, old_next,
-                                      f"{OUT}/main_de_mboard.dict")
+                                      f"{OUT}/{NAME}.dict")
         variants.append(metrics)
         final_next = used
-    subprocess.run(["gzip", "-f", f"{OUT}/main_de_mboard.combined"])
+    subprocess.run(["gzip", "-f", f"{OUT}/{NAME}.combined"])
 
-    sample = ["ich", "das", "nicht", "ist", "guten", "Guten", "bis", "kannst", "wir", "heute", "danke", "was",
-              "wie", "auf", "Ich", "mit", "schon", "noch", "haben", "nach"]
     examples = {w: {"alt": old_next.get(w, [])[:5],
                     "neu": [words[b] for b, _, _ in final_next.get(vocab[w], [])][:5] if w in vocab else []}
-                for w in sample}
+                for w in LANG.sample}
     report = {
-        "quellen": [s["name"] for s in sources], "gewichte": weights, "tokens_je_quellart": tokens,
+        "sprache": LANG.code, "quellen": [s["name"] for s in sources], "gewichte": weights, "tokens_je_quellart": tokens,
         "woerter_alt": V_OLD, "paare_alt": sum(map(len, old_next.values())), "tokens_training": int(uni.sum()),
         "unbekannt_test_alt_%": {k: round(100 * v[1] / max(v[0], 1), 2) for k, v in test_tokens.items()},
         "ausgeliefert": f"ab_{NEW_WORD_FINAL}", "varianten": sorted(variants, key=lambda v: v["min_anzahl"]),
-        "dict_groesse_mb": round(os.path.getsize(f"{OUT}/main_de_mboard.dict") / 1e6, 1),
+        "dict_groesse_mb": round(os.path.getsize(f"{OUT}/{NAME}.dict") / 1e6, 1),
         "beispiele": examples,
     }
     json.dump(report, open(f"{OUT}/report.json", "w"), ensure_ascii=False, indent=1)
