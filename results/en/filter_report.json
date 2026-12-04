@@ -1,0 +1,1019 @@
+{
+ "ab_5": {
+  "name_oder_unbekannt": {
+   "woerter": 96641,
+   "tokens_%": 0.377,
+   "beispiele": [
+    "Ji",
+    "Kang",
+    "Jae",
+    "Yi",
+    "Tae",
+    "Yu",
+    "Mi",
+    "Eun",
+    "Seo",
+    "Hyun",
+    "Seok",
+    "Joon",
+    "Yoon",
+    "Choi",
+    "Bey"
+   ]
+  },
+  "ok_bindestrich": {
+   "woerter": 34348,
+   "tokens_%": 0.15,
+   "beispiele": [
+    "I-I",
+    "good-bye",
+    "brother-in-law",
+    "ex-wife",
+    "good-looking",
+    "no-one",
+    "sister-in-law",
+    "son-in-law",
+    "daughter-in-law",
+    "mother-in-law",
+    "ex-husband",
+    "grown-up",
+    "father-in-law",
+    "X-ray",
+    "Spider-Man"
+   ]
+  },
+  "tippfehler": {
+   "woerter": 25498,
+   "tokens_%": 0.151,
+   "beispiele": [
+    "de",
+    "la",
+    "ok",
+    "Soo",
+    "Don",
+    "La",
+    "da",
+    "shh",
+    "Hee",
+    "Joo",
+    "na",
+    "Na",
+    "ye",
+    "De",
+    "Ian"
+   ]
+  },
+  "grossbuchstaben": {
+   "woerter": 21172,
+   "tokens_%": 1.907,
+   "beispiele": [
+    "THE",
+    "YOU",
+    "TO",
+    "OF",
+    "IT",
+    "IN",
+    "THAT",
+    "AND",
+    "IS",
+    "ON",
+    "ME",
+    "THIS",
+    "WAS",
+    "FOR",
+    "HAVE"
+   ]
+  },
+  "ok_gross_klein": {
+   "woerter": 20420,
+   "tokens_%": 0.88,
+   "beispiele": [
+    "New",
+    "Oh",
+    "City",
+    "President",
+    "Captain",
+    "United",
+    "Earth",
+    "Ms",
+    "State",
+    "General",
+    "Street",
+    "World",
+    "Chief",
+    "Park",
+    "Yeah"
+   ]
+  },
+  "ok_klein": {
+   "woerter": 18497,
+   "tokens_%": 0.156,
+   "beispiele": [
+    "fuckin",
+    "outta",
+    "goin",
+    "doin",
+    "nothin",
+    "centre",
+    "somethin",
+    "honour",
+    "talkin",
+    "favourite",
+    "favour",
+    "comin",
+    "gettin",
+    "nigga",
+    "realise"
+   ]
+  },
+  "gross_klein_selten": {
+   "woerter": 17158,
+   "tokens_%": 0.514,
+   "beispiele": [
+    "The",
+    "You",
+    "Your",
+    "No",
+    "What",
+    "And",
+    "In",
+    "It's",
+    "We",
+    "This",
+    "It",
+    "One",
+    "Day",
+    "Man",
+    "To"
+   ]
+  },
+  "apostroph_unbekannt": {
+   "woerter": 9006,
+   "tokens_%": 0.084,
+   "beispiele": [
+    "DON'T",
+    "I'M",
+    "IT'S",
+    "YOU'RE",
+    "CAN'T",
+    "DIDN'T",
+    "THAT'S",
+    "WE'RE",
+    "HE'S",
+    "THERE'S",
+    "DOESN'T",
+    "WON'T",
+    "SHE'S",
+    "WASN'T",
+    "THEY'RE"
+   ]
+  },
+  "bindestrich_unbekannt": {
+   "woerter": 3649,
+   "tokens_%": 0.01,
+   "beispiele": [
+    "e-mails",
+    "x-ray",
+    "la-la",
+    "e-mailed",
+    "x-rays",
+    "da-da",
+    "e-commerce",
+    "self-defence",
+    "no-brainer",
+    "Jean-Luc",
+    "pre-season",
+    "Kool-Aid",
+    "doo-doo",
+    "al-Qaeda",
+    "Al-Qaeda"
+   ]
+  },
+  "ok_apostroph": {
+   "woerter": 2176,
+   "tokens_%": 0.008,
+   "beispiele": [
+    "Goa'uld",
+    "MA'AM",
+    "mine's",
+    "DA's",
+    "anything's",
+    "Jin's",
+    "them's",
+    "ID'd",
+    "think's",
+    "Teal'c",
+    "there're",
+    "Woo's",
+    "you's",
+    "can''t",
+    "secret's"
+   ]
+  },
+  "ok_rechtschreibung": {
+   "woerter": 807,
+   "tokens_%": 0.028,
+   "beispiele": [
+    "Al",
+    "Li",
+    "Ken",
+    "Wu",
+    "Biden",
+    "Chi",
+    "Lu",
+    "Bonnie",
+    "Grey",
+    "Eli",
+    "Si",
+    "Hal",
+    "Vera",
+    "Di",
+    "Sal"
+   ]
+  },
+  "zu_kurz": {
+   "woerter": 156,
+   "tokens_%": 0.116,
+   "beispiele": [
+    "A",
+    "l",
+    "B",
+    "s",
+    "D",
+    "C",
+    "t",
+    "J",
+    "X",
+    "E",
+    "O",
+    "e",
+    "o",
+    "n",
+    "d"
+   ]
+  }
+ },
+ "ab_10": {
+  "name_oder_unbekannt": {
+   "woerter": 65831,
+   "tokens_%": 0.365,
+   "beispiele": [
+    "Ji",
+    "Kang",
+    "Jae",
+    "Yi",
+    "Tae",
+    "Yu",
+    "Mi",
+    "Eun",
+    "Seo",
+    "Hyun",
+    "Seok",
+    "Joon",
+    "Yoon",
+    "Choi",
+    "Bey"
+   ]
+  },
+  "ok_bindestrich": {
+   "woerter": 22769,
+   "tokens_%": 0.146,
+   "beispiele": [
+    "I-I",
+    "good-bye",
+    "brother-in-law",
+    "ex-wife",
+    "good-looking",
+    "no-one",
+    "sister-in-law",
+    "son-in-law",
+    "daughter-in-law",
+    "mother-in-law",
+    "ex-husband",
+    "grown-up",
+    "father-in-law",
+    "X-ray",
+    "Spider-Man"
+   ]
+  },
+  "ok_gross_klein": {
+   "woerter": 18391,
+   "tokens_%": 0.879,
+   "beispiele": [
+    "New",
+    "Oh",
+    "City",
+    "President",
+    "Captain",
+    "United",
+    "Earth",
+    "Ms",
+    "State",
+    "General",
+    "Street",
+    "World",
+    "Chief",
+    "Park",
+    "Yeah"
+   ]
+  },
+  "tippfehler": {
+   "woerter": 17815,
+   "tokens_%": 0.148,
+   "beispiele": [
+    "de",
+    "la",
+    "ok",
+    "Soo",
+    "Don",
+    "La",
+    "da",
+    "shh",
+    "Hee",
+    "Joo",
+    "na",
+    "Na",
+    "ye",
+    "De",
+    "Ian"
+   ]
+  },
+  "grossbuchstaben": {
+   "woerter": 15664,
+   "tokens_%": 1.905,
+   "beispiele": [
+    "THE",
+    "YOU",
+    "TO",
+    "OF",
+    "IT",
+    "IN",
+    "THAT",
+    "AND",
+    "IS",
+    "ON",
+    "ME",
+    "THIS",
+    "WAS",
+    "FOR",
+    "HAVE"
+   ]
+  },
+  "gross_klein_selten": {
+   "woerter": 14428,
+   "tokens_%": 0.513,
+   "beispiele": [
+    "The",
+    "You",
+    "Your",
+    "No",
+    "What",
+    "And",
+    "In",
+    "It's",
+    "We",
+    "This",
+    "It",
+    "One",
+    "Day",
+    "Man",
+    "To"
+   ]
+  },
+  "ok_klein": {
+   "woerter": 12737,
+   "tokens_%": 0.154,
+   "beispiele": [
+    "fuckin",
+    "outta",
+    "goin",
+    "doin",
+    "nothin",
+    "centre",
+    "somethin",
+    "honour",
+    "talkin",
+    "favourite",
+    "favour",
+    "comin",
+    "gettin",
+    "nigga",
+    "realise"
+   ]
+  },
+  "apostroph_unbekannt": {
+   "woerter": 5388,
+   "tokens_%": 0.082,
+   "beispiele": [
+    "DON'T",
+    "I'M",
+    "IT'S",
+    "YOU'RE",
+    "CAN'T",
+    "DIDN'T",
+    "THAT'S",
+    "WE'RE",
+    "HE'S",
+    "THERE'S",
+    "DOESN'T",
+    "WON'T",
+    "SHE'S",
+    "WASN'T",
+    "THEY'RE"
+   ]
+  },
+  "bindestrich_unbekannt": {
+   "woerter": 2143,
+   "tokens_%": 0.009,
+   "beispiele": [
+    "e-mails",
+    "x-ray",
+    "la-la",
+    "e-mailed",
+    "x-rays",
+    "da-da",
+    "e-commerce",
+    "self-defence",
+    "no-brainer",
+    "Jean-Luc",
+    "pre-season",
+    "Kool-Aid",
+    "doo-doo",
+    "al-Qaeda",
+    "Al-Qaeda"
+   ]
+  },
+  "ok_apostroph": {
+   "woerter": 1504,
+   "tokens_%": 0.008,
+   "beispiele": [
+    "Goa'uld",
+    "MA'AM",
+    "mine's",
+    "DA's",
+    "anything's",
+    "Jin's",
+    "them's",
+    "ID'd",
+    "think's",
+    "Teal'c",
+    "there're",
+    "Woo's",
+    "you's",
+    "can''t",
+    "secret's"
+   ]
+  },
+  "ok_rechtschreibung": {
+   "woerter": 763,
+   "tokens_%": 0.028,
+   "beispiele": [
+    "Al",
+    "Li",
+    "Ken",
+    "Wu",
+    "Biden",
+    "Chi",
+    "Lu",
+    "Bonnie",
+    "Grey",
+    "Eli",
+    "Si",
+    "Hal",
+    "Vera",
+    "Di",
+    "Sal"
+   ]
+  },
+  "zu_kurz": {
+   "woerter": 133,
+   "tokens_%": 0.116,
+   "beispiele": [
+    "A",
+    "l",
+    "B",
+    "s",
+    "D",
+    "C",
+    "t",
+    "J",
+    "X",
+    "E",
+    "O",
+    "e",
+    "o",
+    "n",
+    "d"
+   ]
+  }
+ },
+ "ab_20": {
+  "name_oder_unbekannt": {
+   "woerter": 43422,
+   "tokens_%": 0.347,
+   "beispiele": [
+    "Ji",
+    "Kang",
+    "Jae",
+    "Yi",
+    "Tae",
+    "Yu",
+    "Mi",
+    "Eun",
+    "Seo",
+    "Hyun",
+    "Seok",
+    "Joon",
+    "Yoon",
+    "Choi",
+    "Bey"
+   ]
+  },
+  "ok_gross_klein": {
+   "woerter": 15859,
+   "tokens_%": 0.877,
+   "beispiele": [
+    "New",
+    "Oh",
+    "City",
+    "President",
+    "Captain",
+    "United",
+    "Earth",
+    "Ms",
+    "State",
+    "General",
+    "Street",
+    "World",
+    "Chief",
+    "Park",
+    "Yeah"
+   ]
+  },
+  "ok_bindestrich": {
+   "woerter": 14592,
+   "tokens_%": 0.139,
+   "beispiele": [
+    "I-I",
+    "good-bye",
+    "brother-in-law",
+    "ex-wife",
+    "good-looking",
+    "no-one",
+    "sister-in-law",
+    "son-in-law",
+    "daughter-in-law",
+    "mother-in-law",
+    "ex-husband",
+    "grown-up",
+    "father-in-law",
+    "X-ray",
+    "Spider-Man"
+   ]
+  },
+  "grossbuchstaben": {
+   "woerter": 11909,
+   "tokens_%": 1.902,
+   "beispiele": [
+    "THE",
+    "YOU",
+    "TO",
+    "OF",
+    "IT",
+    "IN",
+    "THAT",
+    "AND",
+    "IS",
+    "ON",
+    "ME",
+    "THIS",
+    "WAS",
+    "FOR",
+    "HAVE"
+   ]
+  },
+  "tippfehler": {
+   "woerter": 11711,
+   "tokens_%": 0.143,
+   "beispiele": [
+    "de",
+    "la",
+    "ok",
+    "Soo",
+    "Don",
+    "La",
+    "da",
+    "shh",
+    "Hee",
+    "Joo",
+    "na",
+    "Na",
+    "ye",
+    "De",
+    "Ian"
+   ]
+  },
+  "gross_klein_selten": {
+   "woerter": 11488,
+   "tokens_%": 0.511,
+   "beispiele": [
+    "The",
+    "You",
+    "Your",
+    "No",
+    "What",
+    "And",
+    "In",
+    "It's",
+    "We",
+    "This",
+    "It",
+    "One",
+    "Day",
+    "Man",
+    "To"
+   ]
+  },
+  "ok_klein": {
+   "woerter": 8466,
+   "tokens_%": 0.15,
+   "beispiele": [
+    "fuckin",
+    "outta",
+    "goin",
+    "doin",
+    "nothin",
+    "centre",
+    "somethin",
+    "honour",
+    "talkin",
+    "favourite",
+    "favour",
+    "comin",
+    "gettin",
+    "nigga",
+    "realise"
+   ]
+  },
+  "apostroph_unbekannt": {
+   "woerter": 2916,
+   "tokens_%": 0.08,
+   "beispiele": [
+    "DON'T",
+    "I'M",
+    "IT'S",
+    "YOU'RE",
+    "CAN'T",
+    "DIDN'T",
+    "THAT'S",
+    "WE'RE",
+    "HE'S",
+    "THERE'S",
+    "DOESN'T",
+    "WON'T",
+    "SHE'S",
+    "WASN'T",
+    "THEY'RE"
+   ]
+  },
+  "bindestrich_unbekannt": {
+   "woerter": 1291,
+   "tokens_%": 0.009,
+   "beispiele": [
+    "e-mails",
+    "x-ray",
+    "la-la",
+    "e-mailed",
+    "x-rays",
+    "da-da",
+    "e-commerce",
+    "self-defence",
+    "no-brainer",
+    "Jean-Luc",
+    "pre-season",
+    "Kool-Aid",
+    "doo-doo",
+    "al-Qaeda",
+    "Al-Qaeda"
+   ]
+  },
+  "ok_apostroph": {
+   "woerter": 931,
+   "tokens_%": 0.007,
+   "beispiele": [
+    "Goa'uld",
+    "MA'AM",
+    "mine's",
+    "DA's",
+    "anything's",
+    "Jin's",
+    "them's",
+    "ID'd",
+    "think's",
+    "Teal'c",
+    "there're",
+    "Woo's",
+    "you's",
+    "can''t",
+    "secret's"
+   ]
+  },
+  "ok_rechtschreibung": {
+   "woerter": 676,
+   "tokens_%": 0.028,
+   "beispiele": [
+    "Al",
+    "Li",
+    "Ken",
+    "Wu",
+    "Biden",
+    "Chi",
+    "Lu",
+    "Bonnie",
+    "Grey",
+    "Eli",
+    "Si",
+    "Hal",
+    "Vera",
+    "Di",
+    "Sal"
+   ]
+  },
+  "zu_kurz": {
+   "woerter": 111,
+   "tokens_%": 0.116,
+   "beispiele": [
+    "A",
+    "l",
+    "B",
+    "s",
+    "D",
+    "C",
+    "t",
+    "J",
+    "X",
+    "E",
+    "O",
+    "e",
+    "o",
+    "n",
+    "d"
+   ]
+  }
+ },
+ "ab_30": {
+  "name_oder_unbekannt": {
+   "woerter": 32843,
+   "tokens_%": 0.332,
+   "beispiele": [
+    "Ji",
+    "Kang",
+    "Jae",
+    "Yi",
+    "Tae",
+    "Yu",
+    "Mi",
+    "Eun",
+    "Seo",
+    "Hyun",
+    "Seok",
+    "Joon",
+    "Yoon",
+    "Choi",
+    "Bey"
+   ]
+  },
+  "ok_gross_klein": {
+   "woerter": 14168,
+   "tokens_%": 0.875,
+   "beispiele": [
+    "New",
+    "Oh",
+    "City",
+    "President",
+    "Captain",
+    "United",
+    "Earth",
+    "Ms",
+    "State",
+    "General",
+    "Street",
+    "World",
+    "Chief",
+    "Park",
+    "Yeah"
+   ]
+  },
+  "ok_bindestrich": {
+   "woerter": 11082,
+   "tokens_%": 0.134,
+   "beispiele": [
+    "I-I",
+    "good-bye",
+    "brother-in-law",
+    "ex-wife",
+    "good-looking",
+    "no-one",
+    "sister-in-law",
+    "son-in-law",
+    "daughter-in-law",
+    "mother-in-law",
+    "ex-husband",
+    "grown-up",
+    "father-in-law",
+    "X-ray",
+    "Spider-Man"
+   ]
+  },
+  "grossbuchstaben": {
+   "woerter": 10207,
+   "tokens_%": 1.899,
+   "beispiele": [
+    "THE",
+    "YOU",
+    "TO",
+    "OF",
+    "IT",
+    "IN",
+    "THAT",
+    "AND",
+    "IS",
+    "ON",
+    "ME",
+    "THIS",
+    "WAS",
+    "FOR",
+    "HAVE"
+   ]
+  },
+  "gross_klein_selten": {
+   "woerter": 9744,
+   "tokens_%": 0.508,
+   "beispiele": [
+    "The",
+    "You",
+    "Your",
+    "No",
+    "What",
+    "And",
+    "In",
+    "It's",
+    "We",
+    "This",
+    "It",
+    "One",
+    "Day",
+    "Man",
+    "To"
+   ]
+  },
+  "tippfehler": {
+   "woerter": 8763,
+   "tokens_%": 0.139,
+   "beispiele": [
+    "de",
+    "la",
+    "ok",
+    "Soo",
+    "Don",
+    "La",
+    "da",
+    "shh",
+    "Hee",
+    "Joo",
+    "na",
+    "Na",
+    "ye",
+    "De",
+    "Ian"
+   ]
+  },
+  "ok_klein": {
+   "woerter": 6441,
+   "tokens_%": 0.148,
+   "beispiele": [
+    "fuckin",
+    "outta",
+    "goin",
+    "doin",
+    "nothin",
+    "centre",
+    "somethin",
+    "honour",
+    "talkin",
+    "favourite",
+    "favour",
+    "comin",
+    "gettin",
+    "nigga",
+    "realise"
+   ]
+  },
+  "apostroph_unbekannt": {
+   "woerter": 1927,
+   "tokens_%": 0.079,
+   "beispiele": [
+    "DON'T",
+    "I'M",
+    "IT'S",
+    "YOU'RE",
+    "CAN'T",
+    "DIDN'T",
+    "THAT'S",
+    "WE'RE",
+    "HE'S",
+    "THERE'S",
+    "DOESN'T",
+    "WON'T",
+    "SHE'S",
+    "WASN'T",
+    "THEY'RE"
+   ]
+  },
+  "bindestrich_unbekannt": {
+   "woerter": 930,
+   "tokens_%": 0.008,
+   "beispiele": [
+    "e-mails",
+    "x-ray",
+    "la-la",
+    "e-mailed",
+    "x-rays",
+    "da-da",
+    "e-commerce",
+    "self-defence",
+    "no-brainer",
+    "Jean-Luc",
+    "pre-season",
+    "Kool-Aid",
+    "doo-doo",
+    "al-Qaeda",
+    "Al-Qaeda"
+   ]
+  },
+  "ok_apostroph": {
+   "woerter": 672,
+   "tokens_%": 0.007,
+   "beispiele": [
+    "Goa'uld",
+    "MA'AM",
+    "mine's",
+    "DA's",
+    "anything's",
+    "Jin's",
+    "them's",
+    "ID'd",
+    "think's",
+    "Teal'c",
+    "there're",
+    "Woo's",
+    "you's",
+    "can''t",
+    "secret's"
+   ]
+  },
+  "ok_rechtschreibung": {
+   "woerter": 632,
+   "tokens_%": 0.028,
+   "beispiele": [
+    "Al",
+    "Li",
+    "Ken",
+    "Wu",
+    "Biden",
+    "Chi",
+    "Lu",
+    "Bonnie",
+    "Grey",
+    "Eli",
+    "Si",
+    "Hal",
+    "Vera",
+    "Di",
+    "Sal"
+   ]
+  },
+  "zu_kurz": {
+   "woerter": 101,
+   "tokens_%": 0.116,
+   "beispiele": [
+    "A",
+    "l",
+    "B",
+    "s",
+    "D",
+    "C",
+    "t",
+    "J",
+    "X",
+    "E",
+    "O",
+    "e",
+    "o",
+    "n",
+    "d"
+   ]
+  }
+ },
+ "ab_1000000000000": {}
+}
