@@ -20,13 +20,19 @@ from wordlist_combined import DictionaryHeader, WordlistCombined  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_dict import BODY_LIMIT, body_size, find_problems  # noqa: E402
+from word_filter import FilterConfig, Lexicon, classify, is_ok  # noqa: E402
 
 # ---- Konfiguration (alle Schwellen an EINER Stelle) ----
 TEST_EVERY = 50            # jede 50. Zeile = Testsatz, nie gezählt
 MAX_TEST_PAIRS = 400_000   # je Quellgruppe
-NEW_WORD_MIN_COUNT = int(os.environ.get("NWMC", 30))    # neues Wort nur bei ≥30 Vorkommen außerhalb Satzanfang ...
-NEW_WORD_MIN_LEIPZIG = 5   # ... davon ≥5 in Leipzig
-NEW_WORD_MAX_CHECK = 150_000  # ... und nur die häufigsten Kandidaten prüfen (Hunspell ist langsam)
+# Neue Wörter: Filter (word_filter.py) + Anzahl außerhalb Satzanfang.  WHY Varianten: ein Lauf misst, was mehr Wörter
+# an Paaren kosten (gleiche Zählung, je Variante eigenes Wörterbuch + Trefferquote); ausgeliefert wird FINAL.
+NO_NEW_WORDS = 10 ** 12            # Variante „keine neuen Wörter“ = Vergleichsbasis (alle Paare für alte Wörter)
+NEW_WORD_VARIANTS = (10, 20, 30, NO_NEW_WORDS)   # Mindestanzahl je Variante
+NEW_WORD_FINAL = 10                # Variante, die als main_de_mboard.dict ausgegeben wird
+NEW_WORD_MIN_LEIPZIG = 2           # davon in Leipzig.  WHY: reine Untertitel-Wörter sind oft Namen oder Vulgäres
+CANDIDATE_LIST_MIN = 5             # candidates.tsv.gz: alle unbekannten Wörter ab dieser Anzahl, mit Filter-Grund
+FILTER = FilterConfig(case_ratio=0.05, typo_ratio=50, min_part=3, max_abbrev=5)
 PAIR_MIN_COUNT = 3         # Wortpaar erst ab 3 (gewichteten) Vorkommen
 PAIR_MIN_PROB = 0.002      # und P(b|a) ≥ 0,2 %
 MAX_NEXT = 12              # Folgewörter je Wort.  WHY >3: Paare stützen auch die Korrektur, nicht nur die Leiste
@@ -38,6 +44,7 @@ N_BUCKETS = 16
 BODY_TARGET = int(BODY_LIMIT * 0.97)  # Zielgröße Wörterbuch-Körper.  WHY: Format v2 adressiert nur 3 Byte (< 16 MiB), Rest = Puffer
 BYTES_PER_PAIR_EST = 4     # Startschätzung je Paar (1 Flag + ≤3 Byte Abstand); ab 2. Versuch gemessen
 MAX_BUILD_ATTEMPTS = 5
+DIAGNOSE = os.environ.get("DIAGNOSE") == "1"  # 1 = nur Kandidatenliste ausgeben, kein Wörterbuch bauen
 TMP = os.environ.get("RUNNER_TEMP", "/tmp") + "/pairs"
 V_OLD = 0
 
@@ -128,10 +135,11 @@ def read_vocab() -> tuple[list[str], dict[str, int], dict[str, list[str]]]:
     return words, {w: i for i, w in enumerate(words)}, old_next
 
 
-def find_new_words(sources: list, vocab: dict) -> tuple[list[str], dict[str, int]]:
-    """Durchlauf 1: Tokens je Quellart zählen; unbekannte Wörter (nicht am Satzanfang) zählen, häufige per Hunspell prüfen.
-    Neues Wort muss auch in Leipzig vorkommen.  WHY: reine Untertitel-Wörter sind oft Namen oder Vulgäres."""
+def count_oov(sources: list, vocab: dict) -> tuple[dict[str, Counter], dict[str, int], list[int]]:
+    """Durchlauf 1: Tokens je Quellart + Anzahl je Wort außerhalb Satzanfang: unbekannte je Quellart, bekannte je ID.
+    Einmal-Vorkommen unbekannter Wörter werden alle 2 Mio. Zeilen verworfen (Speicher) → seltene Anzahlen leicht zu niedrig."""
     oov: dict[str, Counter] = {"leipzig": Counter(), "subtitles": Counter()}
+    known = [0] * len(vocab)
     tokens = {"leipzig": 0, "subtitles": 0}
     for src in sources:
         log("oov", src["name"])
@@ -143,28 +151,92 @@ def find_new_words(sources: list, vocab: dict) -> tuple[list[str], dict[str, int
             for chain in segments(line):
                 tokens[src["kind"]] += len(chain)
                 for w, st in chain:
-                    if not st and w not in vocab:
+                    if st:
+                        continue
+                    i = vocab.get(w)
+                    if i is None:
                         o[w] += 1
+                    else:
+                        known[i] += 1
             n += 1
             if n % 2_000_000 == 0:
                 oov[src["kind"]] = o = Counter({k: v for k, v in o.items() if v > 1})  # WHY: Speicher
     log(f"tokens je Quellart {tokens}")
-    total = oov["leipzig"] + oov["subtitles"]
-    cands = [w for w, c in total.most_common(NEW_WORD_MAX_CHECK)
-             if c >= NEW_WORD_MIN_COUNT and oov["leipzig"][w] >= NEW_WORD_MIN_LEIPZIG
-             and (w[0].lower() + w[1:]) not in vocab]  # WHY: „Wunderbar" neben „wunderbar" = falsche Großschreibung
-    log(f"oov kandidaten {len(cands)}")
+    return oov, tokens, known
+
+
+def hunspell_lookup():
+    """Hunspell de_DE als Funktion (spylls, langsam → nur bei Bedarf aufrufen)."""
     from spylls.hunspell import Dictionary
     d = Dictionary.from_files(f"{DATA}/de_DE_frami")
-    new = []
+    return lambda w: bool(d.lookuper(w, capitalization=False, allow_nosuggest=False))
+
+
+def load_english() -> frozenset:
+    """Wörter + Stämme aus Hunspell en_US (.dic ohne Affix-Auflösung).  Nur Filter, wird nicht ausgeliefert."""
+    with open(f"{DATA}/en_US.dic", encoding="utf-8", errors="replace") as f:
+        next(f)  # erste Zeile = Anzahl
+        return frozenset(line.split("/")[0].strip() for line in f if line.strip())
+
+
+def load_review() -> dict[str, str]:
+    """KI-Durchsicht (README_BUILD_DICTS.md): Wort → Grund, überstimmt den Filter.  Ein Wort je Zeile.
+    WHY Dateien im Repo: Bau bleibt wiederholbar, Listen von Hand korrigierbar."""
+    out: dict[str, str] = {}
+    for name, reason in (("review_drop.txt", "ki_raus"), ("review_add.txt", "ok_ki")):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                w = line.strip()
+                if w in out:
+                    raise SystemExit(f"{w} steht in beiden Review-Listen")
+                if w:
+                    out[w] = reason
+    log(f"review: {len(out):,} Wörter überstimmt")
+    return out
+
+
+def classify_candidates(oov: dict[str, Counter], words: list[str], known: list[int]) -> list[tuple]:
+    """Alle unbekannten Wörter ab CANDIDATE_LIST_MIN mit Filter-Grund: (wort, gesamt, leipzig, untertitel, grund)."""
+    total = oov["leipzig"] + oov["subtitles"]
+    lex = Lexicon(known=dict(zip(words, known)), english=load_english(), spelled_ok=hunspell_lookup())
+    override = load_review()
+    cands = [(w, c) for w, c in total.most_common() if c >= CANDIDATE_LIST_MIN]
+    log(f"kandidaten ab {CANDIDATE_LIST_MIN}: {len(cands):,}")
+    out = []
     t0 = time.time()
-    for i, w in enumerate(cands):
-        if d.lookuper(w, capitalization=False, allow_nosuggest=False):
-            new.append(w)
-        if i % 10000 == 0:
-            log(f"hunspell {i}/{len(cands)} neu={len(new)} {time.time() - t0:.0f}s")
-    log(f"neue Wörter {len(new)}; Beispiele: {new[:40]}")
-    return new, tokens
+    for n, (w, c) in enumerate(cands):
+        reason = override[w] if w in override else classify(w, c, lex, FILTER)
+        out.append((w, c, oov["leipzig"][w], oov["subtitles"][w], reason))
+        if n % 50_000 == 0:
+            log(f"filter {n:,}/{len(cands):,} {time.time() - t0:.0f}s")
+    return out
+
+
+def selected(cands: list[tuple], min_count: int) -> list[str]:
+    """Aufzunehmende neue Wörter einer Variante, häufigste zuerst."""
+    return [w for w, c, lz, _, reason in cands if is_ok(reason) and c >= min_count and lz >= NEW_WORD_MIN_LEIPZIG]
+
+
+def write_candidates(cands: list[tuple], tokens: dict[str, int]) -> dict:
+    """candidates.tsv.gz + Übersicht je Grund (Wörter, Anteil an allen Tokens).  Gibt die Übersicht zurück."""
+    with gzip.open(f"{OUT}/candidates.tsv.gz", "wt", encoding="utf-8") as f:
+        f.write("wort\tgesamt\tleipzig\tuntertitel\tgrund\n")
+        f.writelines(f"{w}\t{c}\t{lz}\t{st}\t{r}\n" for w, c, lz, st, r in cands)
+    all_tokens = sum(tokens.values())
+    summary: dict[str, dict] = {}
+    for m in sorted(set(NEW_WORD_VARIANTS) | {CANDIDATE_LIST_MIN}):
+        per: dict[str, list] = {}
+        for w, c, lz, _, r in cands:
+            if c >= m and lz >= NEW_WORD_MIN_LEIPZIG:
+                e = per.setdefault(r, [0, 0, []])
+                e[0] += 1
+                e[1] += c
+                if len(e[2]) < 15:
+                    e[2].append(w)
+        summary[f"ab_{m}"] = {r: {"woerter": n, "tokens_%": round(100 * t / all_tokens, 3), "beispiele": ex}
+                              for r, (n, t, ex) in sorted(per.items(), key=lambda kv: -kv[1][0])}
+    return summary
 
 
 def count(sources: list, vocab: dict, V: int, weights: dict[str, int]):
@@ -175,6 +247,7 @@ def count(sources: list, vocab: dict, V: int, weights: dict[str, int]):
     os.makedirs(TMP, exist_ok=True)
     test: dict[str, list] = {"leipzig": [], "subtitles": []}
     test_tokens = {"leipzig": [0, 0, 0], "subtitles": [0, 0, 0]}  # gesamt, oov_alt, oov_neu
+    test_uni = {"leipzig": [0] * V, "subtitles": [0] * V}  # WHY: unbekannt-Anteil je Variante ohne neue Zählung
     shift = ID_BITS
 
     def flush():
@@ -194,6 +267,7 @@ def count(sources: list, vocab: dict, V: int, weights: dict[str, int]):
         w_src = weights[src["kind"]]
         tp = test[src["kind"]]
         tt = test_tokens[src["kind"]]
+        tu = test_uni[src["kind"]]
         for is_test, line in lines_of(src):
             for chain in segments(line):
                 if is_test:
@@ -203,6 +277,8 @@ def count(sources: list, vocab: dict, V: int, weights: dict[str, int]):
                         i = resolve(w, st, vocab)
                         if i is None:
                             tt[2] += 1
+                        else:
+                            tu[i] += 1
                         if i is None or i >= V_OLD:
                             tt[1] += 1
                         ids.append(i)
@@ -226,7 +302,7 @@ def count(sources: list, vocab: dict, V: int, weights: dict[str, int]):
             flush()
             flush_weights.append(w_src)
     log(f"tokens {sum(uni):,}, {n_flush} Teilstücke")
-    return np.array(uni, dtype=np.int64), flush_weights, test, test_tokens
+    return np.array(uni, dtype=np.int64), flush_weights, test, test_tokens, test_uni
 
 
 def load_bucket(bi: int, flush_weights: list[int]):
@@ -284,10 +360,10 @@ def limit_pairs(nxt: dict, max_pairs: int) -> dict:
     return {a: lst for a, lst in out.items() if lst}
 
 
-def make_dict(wl, words: list, nxt: dict, dict_path: str) -> int:
-    """Schreibt .combined, ruft dicttool, gibt Körpergröße zurück."""
-    for i, w in enumerate(words):
-        wl.words[w].bigrams = {words[b]: fv for b, fv, _ in nxt.get(i, [])}
+def make_dict(wl, words: list, ids: list[int], nxt: dict, dict_path: str) -> int:
+    """Schreibt .combined (Wörter ids), ruft dicttool, gibt Körpergröße zurück."""
+    for i in ids:
+        wl.words[words[i]].bigrams = {words[b]: fv for b, fv, _ in nxt.get(i, [])}
     comb = f"{OUT}/main_de_mboard.combined"
     wl.write_to_file(comb)
     r = subprocess.run(["java", "-Xmx5g", "-jar", f"{DATA}/dicttool_aosp.jar", "makedict", "-s", comb, "-d", dict_path],
@@ -299,7 +375,7 @@ def make_dict(wl, words: list, nxt: dict, dict_path: str) -> int:
     return body_size(dict_path)
 
 
-def build_within_limit(wl, words: list, nxt: dict, dict_path: str) -> dict:
+def build_within_limit(wl, words: list, ids: list[int], nxt: dict, dict_path: str) -> dict:
     """Baut mit so vielen Paaren wie unter BODY_TARGET passen; prüft das Ergebnis.  Gibt die verwendeten Paare zurück.
     WHY Schleife: Größe je Paar hängt von Abstandslängen ab → erst messen, dann linear nachschätzen."""
     n = sum(map(len, nxt.values()))
@@ -307,7 +383,7 @@ def build_within_limit(wl, words: list, nxt: dict, dict_path: str) -> dict:
     for attempt in range(MAX_BUILD_ATTEMPTS):
         used = limit_pairs(nxt, n)
         n_used = sum(map(len, used.values()))
-        size = make_dict(wl, words, used, dict_path)
+        size = make_dict(wl, words, ids, used, dict_path)
         log(f"versuch {attempt + 1}: {n_used:,} paare → körper {size:,} byte (grenze {BODY_LIMIT:,})")
         if size < BODY_LIMIT:
             problems = find_problems(dict_path)
@@ -344,33 +420,11 @@ def evaluate(test, old_next: dict, new_next: dict, words: list) -> dict:
     return res
 
 
-def main() -> None:
-    os.makedirs(OUT, exist_ok=True)
-    sources = json.load(open(f"{DATA}/sources.json"))
-    global V_OLD
-    words, vocab, old_next = read_vocab()
-    V_OLD = len(words)
-    log(f"main_de: {V_OLD:,} Wörter, {len(old_next):,} mit Folgewörtern, "
-        f"{sum(map(len, old_next.values())):,} Paare")
-
-    new_words, tokens = find_new_words(sources, vocab)
-    # Gewichtung: Leipzig und Untertitel tragen je etwa die Hälfte bei (ganzzahlig → Zählung bleibt exakt)
-    weights = {"subtitles": 1, "leipzig": max(1, round(tokens["subtitles"] / max(tokens["leipzig"], 1)))}
-    log(f"gewichte {weights}")
-    for w in new_words:
-        vocab[w] = len(words)
-        words.append(w)
-    V = len(words)
-    if V >= 1 << ID_BITS:
-        raise SystemExit("Zu viele Wörter für ID_BITS")
-
-    uni, flush_weights, test, test_tokens = count(sources, vocab, V, weights)
-    f = unigram_f(uni)
-    all_next = select_bigrams(uni, flush_weights, f)
-
-    # ---- Ausgabe-Wortliste: Attribute aus main_de behalten, f neu; Folgewörter in build_within_limit ----
+def wordlist_for(ids: list[int], words: list, f: np.ndarray):
+    """Ausgabe-Wortliste einer Variante: Attribute aus main_de behalten, f neu, neue Wörter dazu."""
     wl = WordlistCombined.read_from_file(f"{DATA}/main_de.combined")
-    for i, w in enumerate(words):
+    for i in ids:
+        w = words[i]
         attr = wl.words.get(w)
         if attr is None:
             # WHY possibly_offensive: neue Wörter sind ungeprüft (z.B. Schimpfwörter aus Untertiteln) → gelten als
@@ -381,33 +435,86 @@ def main() -> None:
     old_h = wl.header
     wl.header = DictionaryHeader(old_h.locale, old_h.type, "Deutsch (MBoard: Leipzig + OpenSubtitles)",
                                  old_h.version + 1, int(time.time()))
-    dict_path = f"{OUT}/main_de_mboard.dict"
-    new_next = build_within_limit(wl, words, all_next, dict_path)
+    return wl
+
+
+def build_variant(min_count: int, cands: list[tuple], words: list, vocab: dict, f: np.ndarray, all_next: dict,
+                  test: dict, test_tokens: dict, test_uni: dict, old_next: dict, dict_path: str) -> tuple[dict, dict]:
+    """Baut das Wörterbuch einer Variante (neue Wörter ab min_count) unter der Größengrenze und misst es.
+    Gibt (Messwerte, verwendete Paare) zurück.  Paare mit ausgeschlossenen Wörtern fallen weg (wie ohne diese Wörter gezählt)."""
+    new_ids = [vocab[w] for w in selected(cands, min_count)]
+    ids = list(range(V_OLD)) + new_ids
+    keep = set(ids)
+    nxt = {a: [e for e in lst if e[0] in keep] for a, lst in all_next.items() if a in keep}
+    nxt = {a: lst for a, lst in nxt.items() if lst}
+    log(f"variante ab {min_count}: {len(new_ids):,} neue Wörter, {sum(map(len, nxt.values())):,} paare vor grenze")
+    used = build_within_limit(wordlist_for(ids, words, f), words, ids, nxt, dict_path)
+    unknown = {k: round(100 * (tt[0] - sum(test_uni[k][i] for i in ids)) / max(tt[0], 1), 2)
+               for k, tt in test_tokens.items()}
+    return {
+        "min_anzahl": min_count, "neue_woerter": len(new_ids),
+        "paare_vor_grenze": sum(map(len, nxt.values())), "paare": sum(map(len, used.values())),
+        "dict_koerper_byte": body_size(dict_path),
+        "trefferquote_%": evaluate(test, old_next, used, words),
+        "unbekannt_test_%": unknown,
+        "neue_woerter_beispiele": [words[i] for i in new_ids[:100]],
+    }, used
+
+
+def main() -> None:
+    os.makedirs(OUT, exist_ok=True)
+    sources = json.load(open(f"{DATA}/sources.json"))
+    global V_OLD
+    words, vocab, old_next = read_vocab()
+    V_OLD = len(words)
+    log(f"main_de: {V_OLD:,} Wörter, {len(old_next):,} mit Folgewörtern, "
+        f"{sum(map(len, old_next.values())):,} Paare")
+
+    oov, tokens, known = count_oov(sources, vocab)
+    cands = classify_candidates(oov, words, known)
+    filter_summary = write_candidates(cands, tokens)
+    json.dump(filter_summary, open(f"{OUT}/filter_report.json", "w"), ensure_ascii=False, indent=1)
+    if DIAGNOSE:
+        return
+    # Gewichtung: Leipzig und Untertitel tragen je etwa die Hälfte bei (ganzzahlig → Zählung bleibt exakt)
+    weights = {"subtitles": 1, "leipzig": max(1, round(tokens["subtitles"] / max(tokens["leipzig"], 1)))}
+    log(f"gewichte {weights}")
+    for w in selected(cands, min(NEW_WORD_VARIANTS)):
+        vocab[w] = len(words)
+        words.append(w)
+    V = len(words)
+    if V >= 1 << ID_BITS:
+        raise SystemExit("Zu viele Wörter für ID_BITS")
+
+    uni, flush_weights, test, test_tokens, test_uni = count(sources, vocab, V, weights)
+    f = unigram_f(uni)
+    all_next = select_bigrams(uni, flush_weights, f)
+
+    # WHY FINAL zuletzt: .combined und Paare der ausgelieferten Variante bleiben übrig
+    variants = []
+    final_next: dict = {}
+    for m in sorted(NEW_WORD_VARIANTS, key=lambda m: m == NEW_WORD_FINAL):
+        metrics, used = build_variant(m, cands, words, vocab, f, all_next, test, test_tokens, test_uni, old_next,
+                                      f"{OUT}/main_de_mboard.dict")
+        variants.append(metrics)
+        final_next = used
     subprocess.run(["gzip", "-f", f"{OUT}/main_de_mboard.combined"])
 
-    ev = evaluate(test, old_next, new_next, words)
-    oov = {k: {"tokens": v[0], "unbekannt_alt_%": round(100 * v[1] / max(v[0], 1), 2),
-               "unbekannt_neu_%": round(100 * v[2] / max(v[0], 1), 2)} for k, v in test_tokens.items()}
-
-
     sample = ["ich", "das", "nicht", "ist", "guten", "Guten", "bis", "kannst", "wir", "heute", "danke", "was",
-              "wie", "auf", "Ich", "mit", "schon", "noch"]
+              "wie", "auf", "Ich", "mit", "schon", "noch", "haben", "nach"]
     examples = {w: {"alt": old_next.get(w, [])[:5],
-                    "neu": [words[b] for b, _, _ in new_next.get(vocab[w], [])][:5] if w in vocab else []}
+                    "neu": [words[b] for b, _, _ in final_next.get(vocab[w], [])][:5] if w in vocab else []}
                 for w in sample}
     report = {
         "quellen": [s["name"] for s in sources], "gewichte": weights, "tokens_je_quellart": tokens,
-        "woerter_alt": V_OLD, "woerter_neu": V, "neue_woerter": len(new_words),
-        "woerter_mit_folgewort_alt": len(old_next), "woerter_mit_folgewort_neu": len(new_next),
-        "paare_alt": sum(map(len, old_next.values())), "paare_neu": sum(map(len, new_next.values())),
-        "paare_vor_groessengrenze": sum(map(len, all_next.values())),
-        "tokens_training": int(uni.sum()),
-        "trefferquote_%": ev, "unbekannte_woerter_test": oov,
-        "dict_groesse_mb": round(os.path.getsize(dict_path) / 1e6, 1), "dict_koerper_byte": body_size(dict_path),
-        "beispiele": examples, "neue_woerter_beispiele": new_words[:200],
+        "woerter_alt": V_OLD, "paare_alt": sum(map(len, old_next.values())), "tokens_training": int(uni.sum()),
+        "unbekannt_test_alt_%": {k: round(100 * v[1] / max(v[0], 1), 2) for k, v in test_tokens.items()},
+        "ausgeliefert": f"ab_{NEW_WORD_FINAL}", "varianten": sorted(variants, key=lambda v: v["min_anzahl"]),
+        "dict_groesse_mb": round(os.path.getsize(f"{OUT}/main_de_mboard.dict") / 1e6, 1),
+        "beispiele": examples,
     }
     json.dump(report, open(f"{OUT}/report.json", "w"), ensure_ascii=False, indent=1)
-    print(json.dumps({k: v for k, v in report.items() if k != "neue_woerter_beispiele"}, ensure_ascii=False, indent=1))
+    print(json.dumps(report, ensure_ascii=False, indent=1))  # WHY komplett: Log bleibt lesbar, falls Ergebnis-Push scheitert
 
 
 if __name__ == "__main__":
