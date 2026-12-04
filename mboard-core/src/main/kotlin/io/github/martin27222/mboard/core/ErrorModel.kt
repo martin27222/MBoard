@@ -27,6 +27,20 @@ class MeantCounts(private val store: WordStore) {
 
     fun pointsOf(key: String, nowMs: Long, halfLifeDays: Double): Double = store.scoreAt(key, nowMs, halfLifeDays)
 
+    /**
+     * Erstbefüllung aus den schon gelernten Wörtern [words]: jedes Wort zählt seine Buchstaben mit seinen aktuellen Punkten.
+     * WHY: die Fehler-Tabelle (Zähler der Quote) ist älter als dieser Zähler (Nenner); mit leerem Nenner wäre jede schon
+     *     gelernte Fehlerquote um ein Vielfaches zu hoch (30 Punkte "m statt n" = 12 % statt 0,17 %).
+     * WHY je Schlüssel summiert: ein Schreibvorgang je Schlüssel statt je Wort.
+     */
+    fun seed(words: List<WordEntry>, nowMs: Long, halfLifeDays: Double) {
+        words.flatMap { entry ->
+            val points: Double = Decay.scoreAt(entry, nowMs, halfLifeDays)
+            keysOf(entry.word).map { (key, count) -> key to points * count }
+        }.groupBy({ it.first }, { it.second })
+            .forEach { (key, points) -> store.add(key, points.sum(), nowMs, halfLifeDays, parts = emptyMap()) }
+    }
+
     fun undoSince(sinceMs: Long, nowMs: Long, halfLifeDays: Double, deleteThreshold: Double): Int =
         store.undoSince(sinceMs, nowMs, halfLifeDays, deleteThreshold)
 

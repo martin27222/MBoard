@@ -129,6 +129,30 @@ class ProbabilityTest {
         assertEquals(Decision.Correct("Ebay"), core(*german).decide(input("ebay", atSentenceStart = true), dicts))
     }
 
+    @Test fun unknownWordIsCorrectedAlikeAfterFrequentPreviousWord() {
+        // "sonder" (selten) nie nach "die" gesehen: es schrumpft nach dem häufigen Wort davor genauso wie das unbekannte Getippte
+        val core: MBoardCore = core(*german)
+        assertEquals(Decision.Correct("sonder"), core.explainGerman("sonser", "sonder").decision)
+        core.pairs.add("die", "qqqqqqqq", 2_000.0, 0L, config.halfLifeDays)
+        assertEquals(Decision.Correct("sonder"), core.explainGerman("sonser", "sonder", prev = "die").decision)
+    }
+
+    @Test fun meantCountsAreSeededFromLearnedWordsOnce() {
+        val persistence = MemoryPersistence()
+        val core: MBoardCore = newCore(persistence, config)
+        core.words.add("kann", 10.0, 0L, config.halfLifeDays, emptyMap())
+        core.words.add("an", 5.0, 0L, config.halfLifeDays, emptyMap())
+        assertEquals(0, core.meant.size)
+        core.prune(0L)
+        // n: 2 × 10 + 1 × 5; "n nach a": 10 + 5; alle Buchstaben: 4 × 10 + 2 × 5; Wörter: 10 + 5
+        assertEquals(25.0, core.meant.pointsOf(MeantCounts.letterKey('n'), 0L, config.halfLifeDays), 1e-9)
+        assertEquals(15.0, core.meant.pointsOf(MeantCounts.contextKey('n', 'a'), 0L, config.halfLifeDays), 1e-9)
+        assertEquals(50.0, core.meant.pointsOf(MeantCounts.ALL_LETTERS, 0L, config.halfLifeDays), 1e-9)
+        assertEquals(15.0, core.meant.pointsOf(MeantCounts.letterKey(Typos.START), 0L, config.halfLifeDays), 1e-9)
+        core.prune(0L)
+        assertEquals(25.0, core.meant.pointsOf(MeantCounts.letterKey('n'), 0L, config.halfLifeDays), 1e-9)
+    }
+
     @Test fun newWordTypedTwiceStays() {
         val core: MBoardCore = core(*german)
         core.type("Xinner")

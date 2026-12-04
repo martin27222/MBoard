@@ -38,7 +38,7 @@ data class ProbabilityCandidate(
 )
 
 /**
- * [typed]: Häufigkeit des Getippten; [typedWeight] = max(H, U)^λ.  [ownTotal]: N (Summe eigener Punkte).
+ * [typed]: Häufigkeit des Getippten (H₀ mindestens U, [FrequencyModel.ofTyped]); [typedWeight] = H^λ.  [ownTotal]: N (Summe eigener Punkte).
  * [prev]: Wort davor, wie es zählt (null = keins); [pairsAfterPrev]: Paare(davor), Summe eigener Paar-Punkte nach [prev].
  * [candidates]: gewogen, schwerster zuerst.  [threshold]: Gewicht, ab dem korrigiert wird (X × [typedWeight]).
  * [certainty]: Anteil "so gemeint" = [typedWeight] ÷ ([typedWeight] + Summe der Kandidaten-Gewichte); Lernen nach Sicherheit (E10).
@@ -69,12 +69,17 @@ class FrequencyModel(private val input: DecisionInput, private val data: Scoring
     private val candidateLowerFormCounts: Boolean = input.atSentenceStart || WordForms.startsUppercase(input.typed)
 
     /** Häufigkeit des Getippten; [consciousPoints]: bewusste Punkte (E2). */
-    fun ofTyped(consciousPoints: Double): Frequency = word(input.typed, input.atSentenceStart, consciousPoints, afterPrev = true)
+    /**
+     * WHY U als Untergrenze von H₀ statt des fertigen Gewichts: nach einem häufigen Wort davor schrumpft jedes dort nie gesehene Wort um
+     *     Kp ÷ (Paare + Kp); bliebe U davon ausgenommen, würden seltene Wörter nach "ich" kaum noch korrigiert (gleicher Maßstab für alle).
+     */
+    fun ofTyped(consciousPoints: Double): Frequency =
+        word(input.typed, input.atSentenceStart, consciousPoints, afterPrev = true, floor = p.unknownWeight)
 
     /** Häufigkeit eines Kandidaten; Mehrwort-Text: schwächstes Wort, Wort davor nur fürs erste (README_MBOARD_MODELL.md "Mit Wort davor"). */
     fun ofCandidate(text: String): Frequency =
         text.split(' ').filter { it.isNotEmpty() }
-            .mapIndexed { index, word -> word(word, candidateLowerFormCounts, consciousPoints = 0.0, afterPrev = index == 0) }
+            .mapIndexed { index, word -> word(word, candidateLowerFormCounts, consciousPoints = 0.0, afterPrev = index == 0, floor = 0.0) }
             .minByOrNull { it.value }
             ?: error("empty candidate text")
 
@@ -83,15 +88,16 @@ class FrequencyModel(private val input: DecisionInput, private val data: Scoring
      * WHY bewusst außerhalb der Paar-Mischung: sonst höbe ein häufiges Paar eines Kandidaten mit dem Wort davor den Schutz (E2) auf,
      *     weil H₀ mit Kp ÷ (Paare + Kp) schrumpft.
      * [lowerFormCounts]: eigene Punkte und Paare auch von der klein beginnenden Form ([Scoring.personal]).
+     * [floor]: Untergrenze von H₀ (U beim Getippten, 0 bei Kandidaten).
      */
-    private fun word(word: String, lowerFormCounts: Boolean, consciousPoints: Double, afterPrev: Boolean): Frequency {
+    private fun word(word: String, lowerFormCounts: Boolean, consciousPoints: Double, afterPrev: Boolean, floor: Double): Frequency {
         val personal: Personal = Scoring.personal(word, lowerFormCounts, input.nowMs, data.words, config)
         val own: Double = personal.score * data.language.profileFactor(personal.profile, config)
         val usedPrev: String? = if (afterPrev) prev else null
         val dictionary: DictionaryShare? = dictionaryShare(word, usedPrev)
         val shareValue: Double = dictionary?.share ?: 0.0
         val denominator: Double = ownTotal + p.alpha
-        val base: Double = (own + p.alpha * shareValue) / denominator
+        val base: Double = maxOf((own + p.alpha * shareValue) / denominator, floor)
         val pair: Double? = usedPrev?.let { pairPoints(it, word, lowerFormCounts) }
         val mixed: Double = if (pair == null) base else (pair + p.pairPrior * base) / (pairsAfterPrev + p.pairPrior)
         val value: Double = mixed + p.consciousFactor * consciousPoints / denominator
@@ -139,7 +145,7 @@ object ProbabilityModel {
         val conscious: Double = Scoring.personal(input.typed, input.atSentenceStart, input.nowMs, data.conscious, config).score +
             if (isIntendedRetype) 1.0 else 0.0
         val typed: Frequency = frequencies.ofTyped(conscious)
-        val typedWeight: Double = maxOf(typed.value, p.unknownWeight).pow(p.frequencyExponent)
+        val typedWeight: Double = typed.value.pow(p.frequencyExponent)
         val candidates: List<ProbabilityCandidate> = candidateWords(input, data, config)
             .map { weigh(it, input, frequencies, errors, config) }
             // WHY Quelle und Platz als Gleichstand-Regel: dann gilt die Reihenfolge des Originals (E6), eigene Wörter zuletzt

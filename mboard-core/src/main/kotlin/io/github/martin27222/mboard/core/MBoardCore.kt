@@ -206,6 +206,8 @@ class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig:
     /** Verblasste Wörter und Paare, überzählige Paare und altes Tagebuch löschen (beim Start).  Liefert die Anzahl gelöschter Wörter. */
     fun prune(nowMs: Long): Int {
         val current: CoreConfig = config
+        // WHY beim Start, nur bei leerem Zähler: einmalig nach dem Update auf das Fehler-Modell ([MeantCounts.seed]); danach lernt er mit jedem Wort mit
+        if (meant.size == 0 && words.size > 0) meant.seed(words.snapshot(), nowMs, current.halfLifeDays)
         journal.prune(nowMs)
         pairJournal.prune(nowMs)
         typoJournal.prune(nowMs)
