@@ -15,6 +15,8 @@ FIXED = {
     "dicttool_aosp.jar": f"{CODEBERG}/dicttool_aosp.jar",
     "de_DE_frami.dic": "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/de/de_DE_frami.dic",
     "de_DE_frami.aff": "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/de/de_DE_frami.aff",
+    # WHY: nur als Filter gegen englische Wörter/Namen unter den neuen Wörtern (word_filter.py), wird nicht ausgeliefert
+    "en_US.dic": "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/en/en_US.dic",
 }
 LEIPZIG = "https://downloads.wortschatz-leipzig.de/corpora"
 # Korpus-Typ → Anzahl neuester Jahrgänge.  WHY mehrere news-Jahrgänge: größte, sauberste Quelle.

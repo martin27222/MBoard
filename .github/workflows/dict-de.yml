@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       diagnose:
-        description: 'Nur Diagnose: Liste unbekannter Wörter statt Wörterbuch'
+        description: 'Nur Diagnose: Kandidatenliste mit Filter-Grund statt Wörterbuch'
         type: boolean
         default: false
 
@@ -43,7 +43,7 @@ jobs:
         if: always()
         run: |
           free -g; df -h .
-          for f in out/report.json out/oov_report.json; do
+          for f in out/report.json out/filter_report.json; do
             if [ -f "$f" ]; then { echo '```json'; head -c 60000 "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
           done
       - name: Prüfen (dicttool info)
@@ -54,7 +54,7 @@ jobs:
         run: |
           mkdir -p results
           # WHY Schleife: Diagnose-Lauf erzeugt andere Dateien als der Bau
-          for f in main_de_mboard.dict report.json oov_top.tsv.gz oov_report.json; do
+          for f in main_de_mboard.dict report.json candidates.tsv.gz filter_report.json; do
             if [ -f "out/$f" ]; then cp "out/$f" results/; fi
           done
           git config user.name "github-actions[bot]"
