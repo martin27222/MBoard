@@ -32,7 +32,7 @@ app/src/main/jni/                       — C++ Wörterbuch-Engine (Original, ni
 
 ## READMEs
 
-Autokorrektur (Ziel, Regeln, Fahrplan, Anschlussstellen, Grenzen): `README_MBOARD_CORE.md` | Wahrscheinlichkeitsmodell (Formeln, Startwerte, Nachbau): `README_MBOARD_MODELL.md` | Upstream-Updates: `README_UPSTREAM.md` | Original-README: `README_HELIBOARD.md`
+Autokorrektur (Ziel, Regeln, Fahrplan, Anschlussstellen, Grenzen): `README_MBOARD_CORE.md` | Wahrscheinlichkeitsmodell (Formeln, Startwerte, Nachbau): `README_MBOARD_MODELL.md` | Wörterbücher bauen (Quellen, Lizenzen, Filter, Grenzen): `README_BUILD_DICTS.md` | Upstream-Updates: `README_UPSTREAM.md` | Original-README: `README_HELIBOARD.md`
 
 ## Projektregeln
 - PRs sofort mergen, ohne auf den Bau („MBoard APK") zu warten (Auto-Merge, Vorgabe Martin).  WHY: main baut nach dem Merge ohnehin; Warten verdoppelt die Bauzeit.  Ein Release entsteht nur bei grünem Bau auf main.
