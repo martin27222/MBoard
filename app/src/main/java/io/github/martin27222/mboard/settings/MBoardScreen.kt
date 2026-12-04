@@ -89,6 +89,11 @@ fun MBoardScreen(onClickBack: () -> Unit) {
                     description = stringResource(R.string.mboard_scoring_model_summary),
                     onChanged = { refresh() },
                 )
+                Preference(
+                    name = stringResource(R.string.mboard_probability_title),
+                    description = stringResource(R.string.mboard_probability_entry_summary),
+                    onClick = { SettingsDestination.navigateTo(MBoardDestination.Probability) },
+                ) { NextScreenIcon() }
                 SwitchPreference(
                     name = stringResource(R.string.mboard_language_enabled),
                     key = MBoardPrefs.LANGUAGE_ENABLED,

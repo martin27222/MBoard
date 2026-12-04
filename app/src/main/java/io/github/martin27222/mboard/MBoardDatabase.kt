@@ -1,4 +1,5 @@
-// SQLite-Ablage der Bewertungsschicht: Wörter, Wortpaare, Tippfehler, Finger-Versatz, bewusste Punkte, Kürzel, App-Ausnahmen, Zähler, Lern-Tagebücher.
+// SQLite-Ablage der Bewertungsschicht: Wörter, Wortpaare, Tippfehler, Finger-Versatz, bewusste Punkte, Zähler "gemeint", Korrektur-Paare,
+//     Kürzel, App-Ausnahmen, Zähler, Lern-Tagebücher.
 // Exports: MBoardDatabase.  Dependencies: Persistence + Sinks (mboard-core), Android SQLite.
 // WHY ein eigener Schreib-Thread: kein Datenbankzugriff auf dem UI-Thread (coding_constitution_kotlin_add.md "Threads"); ein Thread hält die Reihenfolge.
 // WHY noBackupFilesDir: von Android-Cloud-Backups ausgeschlossen, ohne Änderung am Manifest.
@@ -45,6 +46,16 @@ class MBoardDatabase(context: Context) :
         createTypos(db)
         createFingers(db)
         createConscious(db)
+        createErrorModel(db)
+    }
+
+    /**
+     * Version 8: Zähler "gemeint" je Buchstabe ([io.github.martin27222.mboard.core.MeantCounts], nur Buchstaben) und
+     * Korrektur-Paare "getippt gemeint" ([io.github.martin27222.mboard.core.CorrectionPairs]), je mit Lern-Tagebuch.
+     */
+    private fun createErrorModel(db: SQLiteDatabase) {
+        createScoreTables(db, "meant", "meant_journal", "letter")
+        createScoreTables(db, "corrections", "correction_journal", "pair")
     }
 
     /** Version 7: Zähler "bewusst" je Wort (Zurücknehmen, Neu-Tippen; [io.github.martin27222.mboard.core.ScoringData.conscious]) mit Lern-Tagebuch. */
@@ -94,6 +105,7 @@ class MBoardDatabase(context: Context) :
         if (oldVersion < 5) createTypos(db)
         if (oldVersion < 6) createFingers(db)
         if (oldVersion < 7) createConscious(db)
+        if (oldVersion < 8) createErrorModel(db)
     }
 
     /** Lädt den gesamten Zustand im Schreib-Thread; [onResult] bekommt null, wenn das Lesen scheitert. */
@@ -140,6 +152,8 @@ class MBoardDatabase(context: Context) :
             readScores(db, "typos", "typo"), readJournal(db, "typo_journal", "typo"),
             readFingers(db),
             readScores(db, "conscious", "word"), readJournal(db, "conscious_journal", "word"),
+            readScores(db, "meant", "letter"), readJournal(db, "meant_journal", "letter"),
+            readScores(db, "corrections", "pair"), readJournal(db, "correction_journal", "pair"),
         )
     }
 
@@ -228,6 +242,14 @@ class MBoardDatabase(context: Context) :
 
     override val consciousJournal: JournalSink = journalSink("conscious_journal", "word")
 
+    override val meant: WordSink = scoreSink("meant", "letter")
+
+    override val meantJournal: JournalSink = journalSink("meant_journal", "letter")
+
+    override val corrections: WordSink = scoreSink("corrections", "pair")
+
+    override val correctionJournal: JournalSink = journalSink("correction_journal", "pair")
+
     override val fingers: FingerSink = object : FingerSink {
         override fun upsert(row: FingerRow) = write(
             "INSERT OR REPLACE INTO fingers (posture, prev, key, n, sum_x, sum_y, sum_xx, sum_yy) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -261,6 +283,6 @@ class MBoardDatabase(context: Context) :
     private companion object {
         const val TAG: String = "MBoardDatabase"
         const val NAME: String = "mboard.db"
-        const val VERSION: Int = 7
+        const val VERSION: Int = 8
     }
 }

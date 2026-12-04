@@ -80,6 +80,17 @@ public final class DictionaryCollection extends Dictionary {
         return maxFreq;
     }
 
+    // MBOARD: Folgewort-Daten (Anschlussstelle 10), wie getFrequency der groesste Wert
+    @Override
+    public int mboardNgramFrequency(final String prevWord, final String word) {
+        int maxFreq = -1;
+        for (int i = mDictionaries.size() - 1; i >= 0; --i) {
+            maxFreq = Math.max(mDictionaries.get(i).mboardNgramFrequency(prevWord, word), maxFreq);
+        }
+        return maxFreq;
+    }
+    // MBOARD Ende
+
     @Override
     public int getMaxFrequencyOfExactMatches(final String word) {
         int maxFreq = -1;

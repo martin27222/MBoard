@@ -151,4 +151,44 @@ Sinnvoll nach Wechsel von Handy, Hülle oder Tastaturgröße.</string>
     <string name="mboard_decision_log_hint">Lang drücken = Eintrag kopieren.  Alles kopieren: Menü oben rechts.</string>
     <string name="mboard_decision_log_clear">Leeren</string>
     <string name="mboard_decision_log_empty">Noch keine Einträge. Protokoll einschalten und tippen.</string>
+    <!-- Wahrscheinlichkeitsmodell: Startwerte (README_MBOARD_MODELL.md "Startwerte") -->
+    <string name="mboard_probability_title">Wahrscheinlichkeitsmodell</string>
+    <string name="mboard_probability_entry_summary">Startwerte und Umrechnung der Wörterbuch-Häufigkeit je Sprache</string>
+    <string name="mboard_probability_category_decision">Entscheidung und Häufigkeit</string>
+    <string name="mboard_probability_category_typos">Vertippen</string>
+    <string name="mboard_prob_correction_ratio">Korrektur ab Faktor X</string>
+    <string name="mboard_prob_correction_ratio_summary">Ein Kandidat korrigiert, wenn er mindestens X-mal so viel wiegt wie das Getippte. 2 = doppelt so wahrscheinlich</string>
+    <string name="mboard_prob_conscious_factor">Bewusste Punkte B</string>
+    <string name="mboard_prob_conscious_factor_summary">Zurücknehmen oder Neu-Tippen zählt beim Getippten so viel mal wie ein normaler Punkt</string>
+    <string name="mboard_prob_correction_pair_factor">Korrektur von Hand M</string>
+    <string name="mboard_prob_correction_pair_factor_summary">Je Korrektur von Hand („is“ gelöscht, „ist“ getippt) wird dieser Tippfehler (1 + M)-mal wahrscheinlicher. Beispiel M 7: nach 2 Korrekturen 15-mal</string>
+    <string name="mboard_prob_alpha">Gewicht Wörterbuch α</string>
+    <string name="mboard_prob_alpha_summary">Das Wörterbuch zählt wie so viele eigene getippte Wörter</string>
+    <string name="mboard_prob_pair_prior">Wort davor Kp</string>
+    <string name="mboard_prob_pair_prior_summary">Nach so vielen eigenen Beobachtungen mit demselben Wort davor zählt das eigene Wortpaar zur Hälfte</string>
+    <string name="mboard_prob_frequency_exponent">Hochzahl λ</string>
+    <string name="mboard_prob_frequency_exponent_summary">Reserve-Regler: über 1 zählt die Häufigkeit stärker als das Vertippen, unter 1 schwächer</string>
+    <string name="mboard_prob_case_changed">Groß/klein vertippt</string>
+    <string name="mboard_prob_case_changed_summary">Wahrscheinlichkeit, den ersten Buchstaben falsch groß oder klein zu tippen. 0,2 bei X 2: „Leben“ ersetzt „leben“ erst, wenn es 10-mal so häufig ist. Nicht am Satzanfang</string>
+    <string name="mboard_prob_follow_up">Folgefehler F</string>
+    <string name="mboard_prob_follow_up_summary">Der 2. und jeder weitere Tippfehler im selben Wort ist so viel mal wahrscheinlicher</string>
+    <string name="mboard_prob_meant_prior">Eigene Fehlerquote K</string>
+    <string name="mboard_prob_meant_prior_summary">Nach so vielen getippten Buchstaben zählt die eigene Fehlerquote zur Hälfte, der Rest ist Startquote</string>
+    <string name="mboard_prob_touch_share">Anteil Fingerpunkt g</string>
+    <string name="mboard_prob_touch_share_summary">Buchstabe statt Buchstabe: so viel zählt die Lage des Fingerpunkts (Glockenkurve um die Tasten), der Rest die Fehlerquote</string>
+    <string name="mboard_dict_scale_category">Wörterbuch %1$s</string>
+    <string name="mboard_dict_scale_kind">Umrechnung der Häufigkeit</string>
+    <string name="mboard_dict_scale_kind_summary">Log: Häufigkeitswert wächst mit dem Logarithmus (DE, EN, ES). Rang: wächst gleichmäßig mit dem Rang (HU)</string>
+    <string name="mboard_dict_scale_log">Log</string>
+    <string name="mboard_dict_scale_rank">Rang</string>
+    <string name="mboard_dict_anchor_share">Anteil Ankerwort</string>
+    <string name="mboard_dict_anchor_share_summary">Anteil des häufigsten Ankerworts (%1$s) am Text. 0,03 = 3 %%</string>
+    <string name="mboard_dict_step">Faktor je Stufe</string>
+    <string name="mboard_dict_step_summary">So viel häufiger ist ein Wort je Stufe des Häufigkeitswerts. Gemessen 1,07</string>
+    <string name="mboard_dict_anchor_rank">Rang des Ankerworts</string>
+    <string name="mboard_dict_anchor_rank_summary">Rang der häufigsten Wörter (%1$s); HU gemessen 80</string>
+    <string name="mboard_dict_ranks_per_step">Ränge je Stufe</string>
+    <string name="mboard_dict_ranks_per_step_summary">So viele Ränge liegt ein Wort je Stufe weiter hinten; HU gemessen 256</string>
+    <string name="mboard_dict_zipf_sum">Zipf-Summe</string>
+    <string name="mboard_dict_zipf_sum_summary">Anteil = 1 ÷ (Zipf-Summe × Rang). Etwa ln(Anzahl Wörter) + 0,58; HU 12</string>
 </resources>

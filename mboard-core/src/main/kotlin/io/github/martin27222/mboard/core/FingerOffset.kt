@@ -101,10 +101,13 @@ object FingerMath {
      */
     fun weight(n: Double, variance: Double, totalVariance: Double, halfTaps: Double): Double {
         if (n <= 0.0) return 0.0
-        val pooled: Double = (n * variance + PRIOR_TAPS * totalVariance) / (n + PRIOR_TAPS)
+        val pooled: Double = pooled(n, variance, totalVariance)
         val ratio: Double = if (totalVariance <= MIN_VARIANCE) 1.0 else pooled / totalVariance
         return n / (n + halfTaps * ratio)
     }
+
+    /** Streuung² aus [n] Tipps mit [variance], aufgefüllt mit [PRIOR_TAPS] Tipps der Streuung² [prior]. */
+    fun pooled(n: Double, variance: Double, prior: Double): Double = (n * variance + PRIOR_TAPS * prior) / (n + PRIOR_TAPS)
 
     /** Versatz dieser Stufe = Versatz darunter + w × (Mittelwert − Versatz darunter). */
     fun shrink(parent: Double, mean: Double, weight: Double): Double = parent + weight * (mean - parent)
@@ -207,6 +210,27 @@ class FingerOffsets(rows: List<FingerRow>, private val sink: FingerSink) {
                 FingerKeySummary(key, stats.n, estimate(posture, null, key, keys, config), sqrt(stats.varX), sqrt(stats.varY), prevs)
             }
             .sortedBy { it.key }
+
+    /**
+     * Streuung je Taste der [posture] für die Glockenkurve des Wahrscheinlichkeitsmodells ([ErrorModel]).
+     * Zweistufig aufgefüllt wie beim Versatz ([FingerMath.PRIOR_TAPS]): Gesamtstreuung mit [defaultSpread], Taste mit der Gesamtstreuung.
+     * WHY auffüllen: 3 zufällig gleiche Tipps hätten Streuung 0 -> Glockenkurve beliebig schmal.
+     */
+    @Synchronized
+    fun spreads(posture: Posture, defaultSpread: Double): KeySpreads {
+        val perKey: Map<Char, FingerStats> = table.entries.filter { it.key.posture == posture }
+            .groupBy({ it.key.key }, { it.value })
+            .mapValues { (_, list) -> list.fold(FingerStats.ZERO) { sum, s -> sum + s } }
+        val totalN: Double = perKey.values.sumOf { it.n }
+        val (totalVarX, totalVarY) = FingerMath.pooledVariance(perKey.values)
+        val prior: Double = defaultSpread * defaultSpread
+        val baseX: Double = FingerMath.pooled(totalN, totalVarX, prior)
+        val baseY: Double = FingerMath.pooled(totalN, totalVarY, prior)
+        val spreads: Map<Char, KeySpread> = perKey.mapValues { (_, s) ->
+            KeySpread(sqrt(FingerMath.pooled(s.n, s.varX, baseX)), sqrt(FingerMath.pooled(s.n, s.varY, baseY)))
+        }
+        return KeySpreads(spreads, KeySpread(sqrt(baseX), sqrt(baseY)))
+    }
 
     /** Anzahl gelernter Tipps je Haltung (gerundet). */
     @Synchronized

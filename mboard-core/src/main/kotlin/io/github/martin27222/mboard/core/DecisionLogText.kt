@@ -64,22 +64,27 @@ object DecisionLogText {
     private fun probabilityLines(report: DecisionReport): List<String> {
         val details: ProbabilityDetails = (report.details as? ModelDetails.Probability)?.details
             ?: return listOf("Wahrscheinlichkeit: nicht gerechnet (Regel davor entschied)")
-        val typed: String = "Wahrscheinlichkeit (Gewicht = Vertippen × H; H = (eigen + B × bewusst + α × Wörterbuch) ÷ (N + α)): " +
-            "Getipptes ${frequencyText(details.typed)} Gewicht ${sci(details.typedWeight)}, korrigiert ab ${sci(details.threshold)}, N ${num(details.ownTotal, 0)}"
+        val prevText: String = details.prev?.let { ", nach \"$it\" (Paare ${num(details.pairsAfterPrev, 2)})" } ?: ""
+        val typed: String = "Wahrscheinlichkeit (Gewicht = Vertippen × H; H₀ = (eigen + α × Wörterbuch) ÷ (N + α), " +
+            "mit Wort davor (Paar + Kp × H₀) ÷ (Paare + Kp), dazu B × bewusst ÷ (N + α)): " +
+            "Getipptes ${frequencyText(details.typed)} Gewicht ${sci(details.typedWeight)}, korrigiert ab ${sci(details.threshold)}, " +
+            "N ${num(details.ownTotal, 0)}$prevText, so gemeint ${percent(details.certainty)}"
         val candidates: List<String> = details.candidates.take(PROBABILITY_LINES).map { c ->
             "  ${c.word} [${sourceText(c.source, c.rank)}]  Vertippen ${sci(c.typo.factor)}" +
                 (if (c.typo.edits.isEmpty()) "" else " (${c.typo.edits.joinToString(", ") { "${it.edit.label} ${percent(it.factor)}" }})") +
+                (if (c.correctionPoints > 0.0) " Korrektur-Paar ${num(c.correctionPoints, 2)}" else "") +
                 "  ${frequencyText(c.frequency)}  Gewicht ${sci(c.weight)}"
         }
         return listOf(typed) + candidates.ifEmpty { listOf("  keine Kandidaten") }
     }
 
-    /** z.B. "H 2,7e-04 (eigen 1,00, Wörterbuch de 0,027 %)". */
+    /** z.B. "H 2,7e-04 (eigen 1,00, Wörterbuch de 0,027 %, Paar 2,00)". */
     private fun frequencyText(f: Frequency): String {
         val parts: List<String> = listOfNotNull(
             "eigen ${num(f.own, 2)}",
             if (f.conscious > 0.0) "bewusst ${num(f.conscious, 2)}" else null,
-            f.dictionaryLanguage?.let { "Wörterbuch $it ${percent(f.dictionary)}" } ?: "kein Wörterbuch",
+            f.dictionaryLanguage?.let { "Wörterbuch $it ${percent(f.dictionary)}" + if (f.dictionaryAfterPrev) " nach Wort davor" else "" } ?: "kein Wörterbuch",
+            f.pair?.let { "Paar ${num(it, 2)}" },
         )
         return "H ${sci(f.value)} (${parts.joinToString(", ")})"
     }

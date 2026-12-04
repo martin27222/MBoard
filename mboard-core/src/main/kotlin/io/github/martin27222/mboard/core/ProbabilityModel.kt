@@ -1,22 +1,30 @@
 // Wahrscheinlichkeitsmodell (Stufe 5, plans/F5_wahrscheinlichkeitsmodell.md): Gewicht = Vertippen × Häufigkeit^λ, Formeln README_MBOARD_MODELL.md.
 // WHY eigene Datei neben dem Punkte-Modell (Scoring): beide Modelle bleiben dauerhaft umschaltbar (E8); gemeinsam sind nur Regeln vor der
 //     Bewertung, Kandidaten-Suche unter den eigenen Wörtern und Schreibweise.
-// Schritt 1: Vertippen nur mit Startquoten (ohne gelernte Fehler, ohne Glockenkurve), ohne Wortpaare.
+// Vertippen: ErrorModel (Schritt 2).  Häufigkeit mit Wort davor: FrequencyModel (Schritt 3).
 package io.github.martin27222.mboard.core
 
-import kotlin.math.hypot
-import kotlin.math.ln
 import kotlin.math.pow
 
 /**
- * Häufigkeit H eines Worts samt Teilen: H = ([own] + B × [conscious] + α × [dictionary]) ÷ (N + α).
+ * Häufigkeit H eines Worts samt Teilen (README_MBOARD_MODELL.md "Häufigkeit", "Mit Wort davor").
  * [own]: eigene Punkte × Profil-Faktor.  [conscious]: bewusste Punkte (nur beim Getippten).
  * [dictionary]: Wörterbuch-Anteil × Sprach-Faktor, beste Sprache [dictionaryLanguage]; 0 = in keinem Wörterbuch.
+ * [dictionaryAfterPrev]: [dictionary] stammt aus den Folgewort-Daten (Paar mit dem Wort davor steht im Wörterbuch).
+ * [pair]: eigene Paar-Punkte (Wort davor, Wort); null = ohne nutzbares Wort davor.
  */
-data class Frequency(val own: Double, val conscious: Double, val dictionary: Double, val dictionaryLanguage: String?, val value: Double)
+data class Frequency(
+    val own: Double,
+    val conscious: Double,
+    val dictionary: Double,
+    val dictionaryLanguage: String?,
+    val dictionaryAfterPrev: Boolean,
+    val pair: Double?,
+    val value: Double,
+)
 
 /**
- * [typo]: Vertippen-Wahrscheinlichkeit ([TypoWeight.factor]); Schritte mit ihren Startquoten vor dem Folgefehler-Faktor.
+ * [typo]: Vertippen-Wahrscheinlichkeit ([ErrorModel.weigh]); [correctionPoints]: Punkte des Korrektur-Paars "getippt -> dieses Wort".
  * [frequency]: bei Mehrwort-Vorschlägen das schwächste Wort.
  */
 data class ProbabilityCandidate(
@@ -24,26 +32,34 @@ data class ProbabilityCandidate(
     val source: CandidateSource,
     val rank: Int,
     val typo: TypoWeight,
+    val correctionPoints: Double,
     val frequency: Frequency,
     val weight: Double,
 )
 
 /**
  * [typed]: Häufigkeit des Getippten; [typedWeight] = max(H, U)^λ.  [ownTotal]: N (Summe eigener Punkte).
+ * [prev]: Wort davor, wie es zählt (null = keins); [pairsAfterPrev]: Paare(davor), Summe eigener Paar-Punkte nach [prev].
  * [candidates]: gewogen, schwerster zuerst.  [threshold]: Gewicht, ab dem korrigiert wird (X × [typedWeight]).
+ * [certainty]: Anteil "so gemeint" = [typedWeight] ÷ ([typedWeight] + Summe der Kandidaten-Gewichte); Lernen nach Sicherheit (E10).
  */
 data class ProbabilityDetails(
     val typed: Frequency,
     val typedWeight: Double,
     val ownTotal: Double,
+    val prev: String?,
+    val pairsAfterPrev: Double,
     val candidates: List<ProbabilityCandidate>,
     val threshold: Double,
+    val certainty: Double,
 )
 
-/** Häufigkeiten für eine Entscheidung.  WHY eine Instanz je Entscheidung: N und Anker-f werden einmal erhoben und eingefroren. */
+/** Häufigkeiten für eine Entscheidung.  WHY eine Instanz je Entscheidung: N, Paare(davor) und Anker-f werden einmal erhoben und eingefroren. */
 class FrequencyModel(private val input: DecisionInput, private val data: ScoringData, private val config: CoreConfig) {
     private val p: ProbabilityConfig = config.probability
     val ownTotal: Double = data.words.totalAt(input.nowMs, config.halfLifeDays)
+    val prev: String? = PairStore.usablePrev(input.prevWord, input.atSentenceStart, config)
+    val pairsAfterPrev: Double = prev?.let { data.pairs.totalAfter(it, input.nowMs, config.halfLifeDays) } ?: 0.0
     private val anchorF: MutableMap<String, Int> = HashMap()
 
     /**
@@ -53,23 +69,56 @@ class FrequencyModel(private val input: DecisionInput, private val data: Scoring
     private val candidateLowerFormCounts: Boolean = input.atSentenceStart || WordForms.startsUppercase(input.typed)
 
     /** Häufigkeit des Getippten; [consciousPoints]: bewusste Punkte (E2). */
-    fun ofTyped(consciousPoints: Double): Frequency = word(input.typed, input.atSentenceStart, consciousPoints)
+    fun ofTyped(consciousPoints: Double): Frequency = word(input.typed, input.atSentenceStart, consciousPoints, afterPrev = true)
 
-    /** Häufigkeit eines Kandidaten; Mehrwort-Text: schwächstes Wort (README_MBOARD_MODELL.md "Mit Wort davor"). */
+    /** Häufigkeit eines Kandidaten; Mehrwort-Text: schwächstes Wort, Wort davor nur fürs erste (README_MBOARD_MODELL.md "Mit Wort davor"). */
     fun ofCandidate(text: String): Frequency =
-        text.split(' ').filter { it.isNotEmpty() }.map { word(it, candidateLowerFormCounts, consciousPoints = 0.0) }.minByOrNull { it.value }
+        text.split(' ').filter { it.isNotEmpty() }
+            .mapIndexed { index, word -> word(word, candidateLowerFormCounts, consciousPoints = 0.0, afterPrev = index == 0) }
+            .minByOrNull { it.value }
             ?: error("empty candidate text")
 
-    /** [lowerFormCounts]: eigene Punkte auch von der klein beginnenden Form ([Scoring.personal]). */
-    private fun word(word: String, lowerFormCounts: Boolean, consciousPoints: Double): Frequency {
+    /**
+     * H₀ = (eigen + α × Wörterbuch) ÷ (N + α); mit Wort davor H = (Paar + Kp × H₀) ÷ (Paare(davor) + Kp); dazu B × bewusst ÷ (N + α).
+     * WHY bewusst außerhalb der Paar-Mischung: sonst höbe ein häufiges Paar eines Kandidaten mit dem Wort davor den Schutz (E2) auf,
+     *     weil H₀ mit Kp ÷ (Paare + Kp) schrumpft.
+     * [lowerFormCounts]: eigene Punkte und Paare auch von der klein beginnenden Form ([Scoring.personal]).
+     */
+    private fun word(word: String, lowerFormCounts: Boolean, consciousPoints: Double, afterPrev: Boolean): Frequency {
         val personal: Personal = Scoring.personal(word, lowerFormCounts, input.nowMs, data.words, config)
         val own: Double = personal.score * data.language.profileFactor(personal.profile, config)
-        val dictionary: Pair<String, Double>? = data.language.frequencies(word)
-            .map { (language, f) -> language to p.scaleOf(language).share(f, anchorOf(language)) * data.language.factor(setOf(language), config) }
-            .maxByOrNull { it.second }
-        val shareValue: Double = dictionary?.second ?: 0.0
-        val value: Double = (own + p.consciousFactor * consciousPoints + p.alpha * shareValue) / (ownTotal + p.alpha)
-        return Frequency(own, consciousPoints, shareValue, dictionary?.first, value)
+        val usedPrev: String? = if (afterPrev) prev else null
+        val dictionary: DictionaryShare? = dictionaryShare(word, usedPrev)
+        val shareValue: Double = dictionary?.share ?: 0.0
+        val denominator: Double = ownTotal + p.alpha
+        val base: Double = (own + p.alpha * shareValue) / denominator
+        val pair: Double? = usedPrev?.let { pairPoints(it, word, lowerFormCounts) }
+        val mixed: Double = if (pair == null) base else (pair + p.pairPrior * base) / (pairsAfterPrev + p.pairPrior)
+        val value: Double = mixed + p.consciousFactor * consciousPoints / denominator
+        return Frequency(own, consciousPoints, shareValue, dictionary?.language, dictionary?.afterPrev == true, pair, value)
+    }
+
+    private fun pairPoints(prev: String, word: String, lowerFormCounts: Boolean): Double {
+        val forms: List<String> = if (lowerFormCounts) listOf(word, WordForms.lowerFirst(word)).distinct() else listOf(word)
+        return forms.maxOf { data.pairs.scoreAt(prev, it, input.nowMs, config.halfLifeDays) }
+    }
+
+    private class DictionaryShare(val language: String, val share: Double, val afterPrev: Boolean)
+
+    /**
+     * Wörterbuch-Anteil × Sprach-Faktor, beste Sprache.  Mit [prev]: f nach dem Wort davor, wenn größer als f allein (Paar steht im Wörterbuch).
+     * WHY "größer": ohne Paar liefert das Original f allein; mit Paar liegt f zwischen f allein und 255 (`ProbabilityUtils::computeProbabilityForBigram`).
+     *     **Annahme**: dieses f steht auf derselben Skala wie f allein, nur bedingt auf das Wort davor.
+     */
+    private fun dictionaryShare(word: String, prev: String?): DictionaryShare? {
+        val plain: Map<String, Int> = data.language.frequencies(word)
+        if (plain.isEmpty()) return null
+        val afterPrev: Map<String, Int> = prev?.let { data.language.ngramFrequencies(it, word) } ?: emptyMap()
+        return plain.map { (language, f) ->
+            val ngram: Int? = afterPrev[language]?.takeIf { it > f }
+            val share: Double = p.scaleOf(language).share(ngram ?: f, anchorOf(language)) * data.language.factor(setOf(language), config)
+            DictionaryShare(language, share, ngram != null)
+        }.maxByOrNull { it.share }
     }
 
     /** f des stärksten Ankerworts im Wörterbuch von [language]; keins gefunden: [DictScale.TOP_F]. */
@@ -86,16 +135,20 @@ object ProbabilityModel {
     fun explain(input: DecisionInput, data: ScoringData, config: CoreConfig, isIntendedRetype: Boolean): DecisionReport {
         val p: ProbabilityConfig = config.probability
         val frequencies = FrequencyModel(input, data, config)
+        val errors: ErrorModel = errorModel(input, data, config)
         val conscious: Double = Scoring.personal(input.typed, input.atSentenceStart, input.nowMs, data.conscious, config).score +
             if (isIntendedRetype) 1.0 else 0.0
         val typed: Frequency = frequencies.ofTyped(conscious)
         val typedWeight: Double = maxOf(typed.value, p.unknownWeight).pow(p.frequencyExponent)
         val candidates: List<ProbabilityCandidate> = candidateWords(input, data, config)
-            .map { weigh(it, input, frequencies, config) }
+            .map { weigh(it, input, frequencies, errors, config) }
             // WHY Quelle und Platz als Gleichstand-Regel: dann gilt die Reihenfolge des Originals (E6), eigene Wörter zuletzt
             .sortedWith(compareByDescending<ProbabilityCandidate> { it.weight }.thenByDescending { it.source }.thenBy { it.rank })
         val threshold: Double = p.correctionRatio * typedWeight
-        val details = ModelDetails.Probability(ProbabilityDetails(typed, typedWeight, frequencies.ownTotal, candidates, threshold))
+        val certainty: Double = typedWeight / (typedWeight + candidates.sumOf { it.weight })
+        val details = ModelDetails.Probability(
+            ProbabilityDetails(typed, typedWeight, frequencies.ownTotal, frequencies.prev, frequencies.pairsAfterPrev, candidates, threshold, certainty)
+        )
         val best: ProbabilityCandidate? = candidates.firstOrNull()
         return if (best != null && best.weight >= threshold) {
             DecisionReport(Decision.Correct(best.word), DecisionReason.PROBABLE_CORRECTION, ScoringModel.PROBABILITY, data.language.shares, details)
@@ -109,6 +162,13 @@ object ProbabilityModel {
             }
             DecisionReport(Decision.KeepTyped, reason, ScoringModel.PROBABILITY, data.language.shares, details)
         }
+    }
+
+    /** Glockenkurve nur mit Fingerpunkten und eingeschaltetem Baustein "Tipp-Ort" (wie im Punkte-Modell, [TypoTable.weighEdit]). */
+    private fun errorModel(input: DecisionInput, data: ScoringData, config: CoreConfig): ErrorModel {
+        val touch: TouchInput? = input.touch
+        val spreads: KeySpreads? = if (config.touchEnabled && touch != null) data.fingers.spreads(touch.posture, config.probability.defaultSpread) else null
+        return ErrorModel(data.typos, data.meant, data.corrections, spreads, input.nowMs, config)
     }
 
     /** Kandidat vor dem Wiegen. */
@@ -139,38 +199,10 @@ object ProbabilityModel {
         return originals + own
     }
 
-    private fun weigh(word: Word, input: DecisionInput, frequencies: FrequencyModel, config: CoreConfig): ProbabilityCandidate {
-        val p: ProbabilityConfig = config.probability
-        val typo: TypoWeight = typoWeight(input.typed, word.word, input.touch, p)
+    private fun weigh(word: Word, input: DecisionInput, frequencies: FrequencyModel, errors: ErrorModel, config: CoreConfig): ProbabilityCandidate {
+        val typo: ProbabilityTypo = errors.weigh(input.typed, word.word, input.touch, input.atSentenceStart)
         val frequency: Frequency = frequencies.ofCandidate(word.word)
-        return ProbabilityCandidate(word.word, word.source, word.rank, typo, frequency, typo.factor * frequency.value.pow(p.frequencyExponent))
-    }
-
-    /**
-     * Wahrscheinlichkeit, [meant] als [typed] zu tippen: Produkt der Quoten der wahrscheinlichsten Zerlegung; ab dem 2. Schritt × F, höchstens 1.
-     * WHY F auf alle außer dem wahrscheinlichsten Schritt: unabhängig von der Reihenfolge im Wort (wie im Nachbau).
-     */
-    fun typoWeight(typed: String, meant: String, touch: TouchInput?, p: ProbabilityConfig): TypoWeight {
-        val edits: List<WeighedEdit> = Typos.align(typed, meant) { -ln(rate(it.edit, touch, p)) }
-            .edits.map { WeighedEdit(it, rate(it, touch, p), keyDistance = null) }
-        val factors: List<Double> = edits.map { it.factor }.sortedDescending()
-        val product: Double = factors.drop(1).fold(factors.firstOrNull() ?: 1.0) { acc, f -> acc * minOf(1.0, f * p.followUpFactor) }
-        return TypoWeight(product, edits)
-    }
-
-    /**
-     * Startquote eines Schritts.  Buchstabe statt Buchstabe: Nachbartaste oder ferne Taste nach den Tastenmitten.
-     * WHY ohne Tastenlage (Wort wieder aufgenommen) Nachbartaste: die meisten Tauschfehler treffen Nachbarn; ferne Quote würde fast jede Korrektur sperren.  **Annahme**.
-     */
-    private fun rate(edit: Edit, touch: TouchInput?, p: ProbabilityConfig): Double = when (edit) {
-        is Edit.Replaced -> {
-            val keys: Map<Char, KeyPoint> = touch?.keys ?: emptyMap()
-            val a: KeyPoint? = keys[edit.typed]
-            val b: KeyPoint? = keys[edit.meant]
-            if (a == null || b == null || hypot(a.x - b.x, a.y - b.y) <= p.neighbourRadius) p.substituteNear else p.substituteFar
-        }
-        is Edit.Omitted -> if (edit.meant == ' ') p.spaceMissing else p.omitted
-        is Edit.Extra -> p.extra
-        is Edit.Swapped -> p.swapped
+        val weight: Double = typo.weight.factor * frequency.value.pow(config.probability.frequencyExponent)
+        return ProbabilityCandidate(word.word, word.source, word.rank, typo.weight, typo.correctionPoints, frequency, weight)
     }
 }

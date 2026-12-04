@@ -15,6 +15,9 @@ object Similarity {
     /** Kürzere Wörter bekommen keine Kandidaten (zu viele Zufallstreffer). */
     private const val MIN_LENGTH: Int = 3
 
+    /** Kürzere Wörter werden auch beim Lernen nicht als Tippfehler gedeutet (1 Buchstabe: "a" -> "an" wäre Zufall). */
+    private const val MIN_LEARN_LENGTH: Int = 2
+
     /**
      * Erlaubter Abstand: 1 Tippfehler je [lettersPerTypo] Buchstaben, mindestens 1, höchstens [MAX_DISTANCE]; -1 = Wort zu kurz.
      * Beispiel 3: bis 5 Buchstaben 1, 6-8: 2, 9-11: 3, ab 12: 4.
@@ -22,6 +25,13 @@ object Similarity {
      */
     fun maxDistanceFor(length: Int, lettersPerTypo: Int): Int =
         if (length < MIN_LENGTH) -1 else (length / lettersPerTypo).coerceIn(1, MAX_DISTANCE)
+
+    /**
+     * Erlaubter Abstand beim Lernen aus einer Korrektur ([Typos.learnable]): wie [maxDistanceFor], aber schon ab [MIN_LEARN_LENGTH] Buchstaben 1.
+     * WHY kürzer als bei Kandidaten: eine Korrektur von Hand ("is" -> "ist") ist ein eindeutiges Signal, keine Zufallssuche (E11).
+     */
+    fun maxLearnDistanceFor(length: Int, lettersPerTypo: Int): Int =
+        if (length < MIN_LEARN_LENGTH) -1 else maxOf(1, maxDistanceFor(length, lettersPerTypo))
 
     /** Abstand zwischen [a] und [b]; größer als [max] -> [max] + 1. */
     fun distance(a: String, b: String, max: Int): Int {

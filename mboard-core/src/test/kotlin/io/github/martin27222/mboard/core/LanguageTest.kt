@@ -92,21 +92,21 @@ class LanguageTest {
     @Test fun dictionaryFactorComparesWithTypicalSentence() {
         val defaults = POINTS_CONFIG
         val available: Set<String> = setOf("de", "en", "es")
-        val german = LanguageContext(LanguageVector.of(List(5) { de }, available, defaults)) { emptyMap() }
+        val german = LanguageContext(LanguageVector.of(List(5) { de }, available, defaults), { emptyMap() }, LanguageContext.NO_NGRAMS)
         assertEquals(1.0, german.factor(de, defaults), 1e-9)
         assertEquals(0.25, german.factor(en, defaults), 1e-9)
         assertEquals(1.0, german.factor(setOf("de", "en"), defaults), 1e-9) // beste Sprache zählt
         assertEquals(1.0, german.factor(emptySet(), defaults), 1e-9) // sprachneutral (Namen)
-        val spanish = LanguageContext(LanguageVector.of(List(5) { es }, available, defaults)) { emptyMap() }
+        val spanish = LanguageContext(LanguageVector.of(List(5) { es }, available, defaults), { emptyMap() }, LanguageContext.NO_NGRAMS)
         assertEquals(1.0, spanish.factor(es, defaults), 1e-9)
         assertEquals(0.25, spanish.factor(de, defaults), 1e-9) // de 0,125 + en 0,125
         assertEquals(1.0, LanguageContext.NONE.factor(en, defaults), 1e-9)
     }
 
     @Test fun lowercaseFormCountsForLanguage() {
-        val context = LanguageContext(LanguageShares(mapOf("de" to 0.5, "en" to 0.5))) { if (it == "the") en.associateWith { ANY_F } else emptyMap() }
+        val context = LanguageContext(LanguageShares(mapOf("de" to 0.5, "en" to 0.5)), { if (it == "the") en.associateWith { ANY_F } else emptyMap() }, LanguageContext.NO_NGRAMS)
         assertEquals(en, context.of("The"))
-        assertTrue(LanguageContext(LanguageShares.NONE) { en.associateWith { ANY_F } }.of("the").isEmpty())
+        assertTrue(LanguageContext(LanguageShares.NONE, { en.associateWith { ANY_F } }, LanguageContext.NO_NGRAMS).of("the").isEmpty())
     }
 
     // ---------------------------------------------------------------- Entscheidung

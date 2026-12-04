@@ -12,6 +12,10 @@ class PairStore(private val store: WordStore) {
     fun scoreAt(prev: String, word: String, nowMs: Long, halfLifeDays: Double): Double =
         store.scoreAt(key(prev, word), nowMs, halfLifeDays)
 
+    /** Summe aller Paar-Punkte nach [prev] (Paare(davor) im Wahrscheinlichkeitsmodell). */
+    fun totalAfter(prev: String, nowMs: Long, halfLifeDays: Double): Double =
+        store.totalWithPrefix(normalizedPrev(prev) + SEPARATOR, nowMs, halfLifeDays)
+
     fun add(prev: String, word: String, points: Double, nowMs: Long, halfLifeDays: Double) {
         store.add(key(prev, word), points, nowMs, halfLifeDays, parts = emptyMap())
     }

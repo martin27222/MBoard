@@ -106,6 +106,16 @@ public abstract class Dictionary {
         return NOT_A_PROBABILITY;
     }
 
+    // MBOARD: Wahrscheinlichkeitsmodell, Folgewort-Daten (Anschlussstelle 10)
+    /**
+     * Haeufigkeitswert von [word] nach [prevWord] (Folgewort-Daten); ohne Paar im Woerterbuch der Wert des Worts allein.
+     * WHY eigene Funktion: getNgramProbability gibt keine Klasse des Originals nach aussen.
+     */
+    public int mboardNgramFrequency(final String prevWord, final String word) {
+        return NOT_A_PROBABILITY;
+    }
+    // MBOARD Ende
+
     /**
      * Get the maximum frequency of the word.
      * @param word the word to get the maximum frequency of.

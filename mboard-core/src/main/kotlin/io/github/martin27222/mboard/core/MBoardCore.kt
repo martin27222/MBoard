@@ -21,6 +21,12 @@ data class PersistedState(
     /** Zähler "bewusst" je Wort ([ScoringData.conscious]). */
     val conscious: List<WordEntry>,
     val consciousJournal: List<JournalEntry>,
+    /** Zähler "gemeint" je Buchstabe ([MeantCounts]). */
+    val meant: List<WordEntry>,
+    val meantJournal: List<JournalEntry>,
+    /** Korrektur-Paare "getippt gemeint" ([CorrectionPairs]). */
+    val corrections: List<WordEntry>,
+    val correctionJournal: List<JournalEntry>,
 )
 
 /** Alles, was die Datenbank können muss. */
@@ -37,13 +43,25 @@ interface Persistence {
     val fingers: FingerSink
     val conscious: WordSink
     val consciousJournal: JournalSink
+    val meant: WordSink
+    val meantJournal: JournalSink
+    val corrections: WordSink
+    val correctionJournal: JournalSink
 }
 
 /**
  * Wörterbücher des Originals: geladene Sprachen und Abfrage des Häufigkeitswerts f (0..255) je Sprache, in deren Hauptwörterbuch ein Wort steht.
  * WHY f statt nur "steht drin": eine Abfrage liefert Sprache (Sprach-Vektor) und Häufigkeit (Wahrscheinlichkeitsmodell).
+ * [ngramFrequenciesOf]: (Wort davor, Wort) -> f nach dem Wort davor je Sprache (Folgewort-Daten; ohne Paar im Wörterbuch f allein).
  */
-class LanguageSource(val available: Set<String>, val frequenciesOf: (String) -> Map<String, Int>)
+class LanguageSource(
+    val available: Set<String>,
+    val frequenciesOf: (String) -> Map<String, Int>,
+    val ngramFrequenciesOf: (String, String) -> Map<String, Int>,
+)
+
+/** Entscheidung "Getipptes bleibt" mit Anteil "so gemeint" (E10), bis das Wort übernommen ist.  [word]: Wort, wie es stehen bleibt. */
+private class KeptDecision(val typed: String, val word: String, val certainty: Double)
 
 class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig: CoreConfig) {
     /** Setzen wirkt sofort; Abschalten des Protokolls leert es. */
@@ -66,7 +84,18 @@ class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig:
     val fingers: FingerOffsets = FingerOffsets(state.fingers, persistence.fingers)
     private val consciousJournal: Journal = Journal(state.consciousJournal, persistence.consciousJournal)
     val conscious: WordStore = WordStore(state.conscious, persistence.conscious, consciousJournal)
-    private val learner: Learner = Learner(words, pairs, typos, conscious, fingers, shortcuts, stats)
+    private val meantJournal: Journal = Journal(state.meantJournal, persistence.meantJournal)
+    val meant: MeantCounts = MeantCounts(WordStore(state.meant, persistence.meant, meantJournal))
+    private val correctionJournal: Journal = Journal(state.correctionJournal, persistence.correctionJournal)
+    val corrections: CorrectionPairs = CorrectionPairs(WordStore(state.corrections, persistence.corrections, correctionJournal))
+    private val learner: Learner = Learner(words, pairs, typos, conscious, meant, corrections, fingers, shortcuts, stats)
+
+    /**
+     * Letzte Entscheidung "Getipptes bleibt" des Wahrscheinlichkeitsmodells, eingefroren für das Lernen nach Sicherheit (E10).
+     * WHY nur beim Wahrscheinlichkeitsmodell: das Punkte-Modell bleibt als Vergleich unverändert (E8).
+     */
+    @Volatile
+    private var lastKept: KeptDecision? = null
     val decisionLog: DecisionLog = DecisionLog()
 
     /**
@@ -93,12 +122,25 @@ class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig:
         val language: LanguageContext = languageContext(languages, current)
         val intendedRetype: Boolean = learner.isIntendedRetype(input.typed)
         val report: DecisionReport = Scoring.explain(input, scoringData(language), current, intendedRetype)
+        lastKept = keptDecision(input, report)
         // WHY Zeit ohne Protokoll-Erhebung: gemessen wird, was jeder Tastendruck kostet (Fertig-Kriterium "Zeitbedarf je Tastendruck")
         decisionLog.onDecided(input, report, language, intendedRetype, original, current, (System.nanoTime() - startNs) / NANOS_PER_MICRO)
         return report.decision
     }
 
-    private fun scoringData(language: LanguageContext): ScoringData = ScoringData(words, pairs, typos, conscious, language)
+    private fun scoringData(language: LanguageContext): ScoringData =
+        ScoringData(words, pairs, typos, conscious, meant, corrections, fingers, language)
+
+    /** Anteil "so gemeint", wenn das Getippte stehen bleibt (auch nur am Satzanfang großgeschrieben); sonst null. */
+    private fun keptDecision(input: DecisionInput, report: DecisionReport): KeptDecision? {
+        val details: ProbabilityDetails = (report.details as? ModelDetails.Probability)?.details ?: return null
+        val word: String = when (val decision: Decision = report.decision) {
+            Decision.KeepTyped -> input.typed
+            is Decision.Correct -> if (report.capitalized && report.reason != DecisionReason.PROBABLE_CORRECTION) decision.word else return null
+            Decision.UseOriginal -> return null
+        }
+        return KeptDecision(input.typed, word, details.certainty)
+    }
 
     /**
      * Tastendruck: Versatz, um den der Fingerpunkt auf [key] nach [prev] zurückgeschoben wird; [OffsetEstimate.NONE] bei Baustein aus.
@@ -116,7 +158,7 @@ class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig:
     private fun languageContext(languages: LanguageSource, config: CoreConfig): LanguageContext {
         val shares: LanguageShares =
             if (config.languageEnabled) LanguageVector.of(languageTracker.snapshot(), languages.available, config) else LanguageShares.NONE
-        return LanguageContext(shares, languages.frequenciesOf)
+        return LanguageContext(shares, languages.frequenciesOf, languages.ngramFrequenciesOf)
     }
 
     /** Schritt 6: Wort übernommen. */
@@ -135,8 +177,11 @@ class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig:
         // Sprachlage aus den Wörtern DAVOR: sie teilt die Punkte dieses Worts auf; erst danach zählt das Wort selbst mit
         val language: LanguageContext = languageContext(languages, current)
         decisionLog.onCommitted(typed, committed, kind, context, ::scoringData, current)
+        // WHY nur für genau das stehen gelassene Wort: Erhebung bei der Entscheidung, Nutzung hier (Constitution "Erhebung ≠ Nutzung")
+        val certainty: Double? = lastKept?.takeIf { it.typed == typed && it.word == committed && kind != CommitKind.PICKED }?.certainty
+        lastKept = null
         learner.onCommitted(
-            typed, committed, kind, atSentenceStart, prevWord, language.shares.learnParts(), isInDictionary, context, current, touch
+            typed, committed, kind, atSentenceStart, prevWord, language.shares.learnParts(), isInDictionary, context, current, touch, certainty
         )
         // WHY nur lernbare Wörter: Zahlen, Adressen und mehrwortige Kürzel-Ziele haben keine Sprache
         if (WordForms.isLearnable(committed)) languageTracker.push(language.of(committed))
@@ -165,7 +210,11 @@ class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig:
         pairJournal.prune(nowMs)
         typoJournal.prune(nowMs)
         consciousJournal.prune(nowMs)
+        meantJournal.prune(nowMs)
+        correctionJournal.prune(nowMs)
         conscious.prune(nowMs, current.halfLifeDays, current.deleteThreshold)
+        meant.prune(nowMs, current.halfLifeDays, current.deleteThreshold)
+        corrections.prune(nowMs, current.halfLifeDays, current.deleteThreshold)
         typos.prune(nowMs, current.halfLifeDays, current.deleteThreshold)
         pairs.prune(nowMs, current.halfLifeDays, current.deleteThreshold, current.maxPairs)
         return words.prune(nowMs, current.halfLifeDays, current.deleteThreshold)
@@ -176,15 +225,18 @@ class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig:
         words.remove(word)
         conscious.remove(word)
         pairs.removeWord(word)
+        corrections.removeWord(word)
         learner.forgetRecent()
     }
 
-    /** Einstellungen: alle gelernten Wörter, Paare, Tippfehler und bewussten Punkte löschen. */
+    /** Einstellungen: alle gelernten Wörter, Paare, Tippfehler, bewussten Punkte, Zähler "gemeint" und Korrektur-Paare löschen. */
     fun clearWords() {
         words.clear()
         pairs.clear()
         typos.clear()
         conscious.clear()
+        meant.clear()
+        corrections.clear()
         learner.forgetRecent()
     }
 
@@ -202,6 +254,8 @@ class MBoardCore(state: PersistedState, persistence: Persistence, initialConfig:
         pairs.undoSince(sinceMs, nowMs, current.halfLifeDays, current.deleteThreshold)
         typos.undoSince(sinceMs, nowMs, current.halfLifeDays, current.deleteThreshold)
         conscious.undoSince(sinceMs, nowMs, current.halfLifeDays, current.deleteThreshold)
+        meant.undoSince(sinceMs, nowMs, current.halfLifeDays, current.deleteThreshold)
+        corrections.undoSince(sinceMs, nowMs, current.halfLifeDays, current.deleteThreshold)
         return words.undoSince(sinceMs, nowMs, current.halfLifeDays, current.deleteThreshold)
     }
 

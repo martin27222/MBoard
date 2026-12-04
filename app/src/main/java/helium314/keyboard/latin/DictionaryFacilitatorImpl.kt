@@ -591,6 +591,12 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         else dictionaryGroups.filter { !it.isBlacklisted(word) }.mapNotNull { group ->
             group.getDict(Dictionary.TYPE_MAIN)?.getFrequency(word)?.takeIf { it != Dictionary.NOT_A_PROBABILITY }?.let { group.locale to it }
         }.toMap()
+
+    override fun mboardMainDictionaryNgramFrequencies(prevWord: String, word: String): Map<Locale, Int> =
+        if (word.isEmpty() || prevWord.isEmpty()) emptyMap()
+        else dictionaryGroups.filter { !it.isBlacklisted(word) }.mapNotNull { group ->
+            group.getDict(Dictionary.TYPE_MAIN)?.mboardNgramFrequency(prevWord, word)?.takeIf { it != Dictionary.NOT_A_PROBABILITY }?.let { group.locale to it }
+        }.toMap()
     // MBOARD Ende
 
     // this is unused, so leave it for now (redirecting to isValidWord seems to defeat the purpose...)

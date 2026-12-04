@@ -44,6 +44,17 @@ sealed interface Edit {
         override val key: String get() = "s:$first$second"
         override val label: String get() = "$first$second vertauscht"
     }
+
+    /**
+     * Erster Buchstabe groß statt klein oder umgekehrt ("leben" getippt, "Leben" gemeint); nur im Wahrscheinlichkeitsmodell.
+     * WHY eigener Schritt: [Typos.align] vergleicht ohne Groß-/Kleinschreibung; die Variante kostete sonst nichts und gewänne schon bei doppelter Häufigkeit.
+     * Nicht gelernt (feste Quote [ProbabilityConfig.caseChanged]).
+     */
+    data class CaseChanged(val meant: Char) : Edit {
+        override val before: Char get() = Typos.START
+        override val key: String get() = "c:"
+        override val label: String get() = "$meant groß/klein"
+    }
 }
 
 /** Schritt samt Stelle im Getippten: [typedIndex] = Index des betroffenen getippten Zeichens (bei [Edit.Omitted]: des folgenden). */
@@ -111,7 +122,7 @@ object Typos {
      */
     fun learnable(typed: String, meant: String, config: CoreConfig): List<Edit> {
         if (!config.typosEnabled || !typed.all { it.isLetter() } || !meant.all { it.isLetter() }) return emptyList()
-        val max: Int = Similarity.maxDistanceFor(typed.length, config.lettersPerTypo)
+        val max: Int = Similarity.maxLearnDistanceFor(typed.length, config.lettersPerTypo)
         if (max < 0 || Similarity.distance(typed, meant, max) > max) return emptyList()
         return align(typed, meant) { 1.0 }.edits
     }
@@ -138,6 +149,9 @@ class TypoTable(private val store: WordStore) {
      * Bestätigungen eines Schritts: Punkte des Fehlers + Punkte desselben Fehlers nach demselben Buchstaben.
      * WHY Summe: derselbe Fehler an derselben Art Stelle zählt doppelt, ohne dass seltene Stellen bei 0 anfangen.
      */
+    /** Punkte genau eines Schlüssels ([Edit.key] oder [Edit.contextKey]); Wahrscheinlichkeitsmodell ([ErrorModel]). */
+    fun pointsOf(key: String, nowMs: Long, halfLifeDays: Double): Double = store.scoreAt(key, nowMs, halfLifeDays)
+
     fun evidence(edit: Edit, nowMs: Long, halfLifeDays: Double): Double =
         store.scoreAt(edit.key, nowMs, halfLifeDays) + store.scoreAt(edit.contextKey, nowMs, halfLifeDays)
 
