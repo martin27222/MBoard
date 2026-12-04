@@ -1,0 +1,58 @@
+# Baut ein deutsches HeliBoard-Wörterbuch aus main_de + Leipzig-Korpora + OpenSubtitles und vergleicht es mit main_de.
+# WHY GitHub Actions: Quellen sind aus der Claude-Cloud nicht erreichbar.  WHY eigener Branch ohne App-Code: kein APK-Pre-Release.
+name: Dict DE
+
+on:
+  push:
+    branches: [dict-de]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - run: pip install numpy regex spylls
+      - name: Rohdaten-Cache
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: dict-de-data-v1-${{ hashFiles('tools/dict/download.py') }}
+      - name: Download
+        run: python tools/dict/download.py data
+      - name: Bauen und vergleichen
+        run: python tools/dict/build.py data out
+      - name: Bericht
+        if: always()
+        run: |
+          free -g; df -h .
+          if [ -f out/report.json ]; then { echo '```json'; cat out/report.json | head -c 60000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Prüfen (dicttool info)
+        run: java -jar data/dicttool_aosp.jar info out/main_de_mboard.dict | head -20 || true
+      - name: Ergebnis in Branch ablegen
+        # WHY: Artefakt-Downloads sind aus der Claude-Cloud gesperrt, Git nicht.  Push mit GITHUB_TOKEN löst keinen neuen Lauf aus.
+        run: |
+          mkdir -p results
+          cp out/main_de_mboard.dict out/report.json results/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results
+          git commit -m "Tools: Dict: Ergebnis Lauf ${{ github.run_number }}"
+          git push
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: main_de_mboard
+          path: out/
+          retention-days: 14

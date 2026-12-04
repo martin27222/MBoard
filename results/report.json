@@ -1,0 +1,499 @@
+{
+ "quellen": [
+  "deu_news_2025_1M",
+  "deu_news_2024_1M",
+  "deu_news_2023_1M",
+  "deu_news_2022_1M",
+  "deu_newscrawl-public_2019_1M",
+  "deu_newscrawl-public_2018_1M",
+  "deu_wikipedia_2021_1M",
+  "deu-de_web_2021_1M",
+  "deu-de_web-public_2019_1M",
+  "deu_web_2011_1M",
+  "deu_mixed-typical_2011_1M",
+  "v2024_de"
+ ],
+ "gewichte": {
+  "subtitles": 1,
+  "leipzig": 5
+ },
+ "tokens_je_quellart": {
+  "leipzig": 150387891,
+  "subtitles": 700313688
+ },
+ "woerter_alt": 1343314,
+ "woerter_neu": 1344399,
+ "neue_woerter": 1085,
+ "woerter_mit_folgewort_alt": 72038,
+ "woerter_mit_folgewort_neu": 284944,
+ "paare_alt": 140208,
+ "paare_neu": 1379794,
+ "paare_vor_groessengrenze": 3483082,
+ "tokens_training": 1350407791,
+ "trefferquote_%": {
+  "leipzig": {
+   "paare": 400005,
+   "alt_top3": 5.69,
+   "neu_top3": 18.89,
+   "alt_liste": 5.69,
+   "neu_liste": 33.03
+  },
+  "subtitles": {
+   "paare": 400002,
+   "alt_top3": 6.88,
+   "neu_top3": 19.75,
+   "alt_liste": 6.88,
+   "neu_liste": 36.52
+  }
+ },
+ "unbekannte_woerter_test": {
+  "leipzig": {
+   "tokens": 3067905,
+   "unbekannt_alt_%": 6.93,
+   "unbekannt_neu_%": 6.92
+  },
+  "subtitles": {
+   "tokens": 14289076,
+   "unbekannt_alt_%": 7.14,
+   "unbekannt_neu_%": 7.12
+  }
+ },
+ "dict_groesse_mb": 15.7,
+ "dict_koerper_byte": 15720787,
+ "beispiele": {
+  "ich": {
+   "alt": [
+    "mich",
+    "mir",
+    "habe"
+   ],
+   "neu": [
+    "habe",
+    "bin",
+    "weiß",
+    "hab",
+    "will"
+   ]
+  },
+  "das": {
+   "alt": [
+    "Unternehmen",
+    "Thema",
+    "Land"
+   ],
+   "neu": [
+    "ist",
+    "war",
+    "nicht",
+    "sind",
+    "wird"
+   ]
+  },
+  "nicht": {
+   "alt": [
+    "einmal",
+    "immer",
+    "ganz"
+   ],
+   "neu": [
+    "mehr",
+    "so",
+    "nur",
+    "zu",
+    "in"
+   ]
+  },
+  "ist": {
+   "alt": [
+    "seit",
+    "kein",
+    "schon"
+   ],
+   "neu": [
+    "das",
+    "ein",
+    "es",
+    "die",
+    "der"
+   ]
+  },
+  "guten": {
+   "alt": [
+    "Zweck",
+    "Weg",
+    "Ruf"
+   ],
+   "neu": [
+    "Morgen",
+    "Tag",
+    "Abend",
+    "Appetit",
+    "Zweck"
+   ]
+  },
+  "Guten": {
+   "alt": [],
+   "neu": []
+  },
+  "bis": {
+   "alt": [
+    "hin",
+    "heute",
+    "Ende"
+   ],
+   "neu": [
+    "zum",
+    "zu",
+    "zur",
+    "heute",
+    "auf"
+   ]
+  },
+  "kannst": {
+   "alt": [
+    "du",
+    "dich",
+    "dir"
+   ],
+   "neu": [
+    "du",
+    "nicht",
+    "es",
+    "mich",
+    "dich"
+   ]
+  },
+  "wir": {
+   "alt": [
+    "uns",
+    "alle",
+    "unsere"
+   ],
+   "neu": [
+    "haben",
+    "sind",
+    "müssen",
+    "uns",
+    "werden"
+   ]
+  },
+  "heute": {
+   "alt": [
+    "schon",
+    "wieder",
+    "Abend"
+   ],
+   "neu": [
+    "Abend",
+    "ist",
+    "Morgen",
+    "noch",
+    "nicht"
+   ]
+  },
+  "danke": {
+   "alt": [
+    "ich",
+    "allen",
+    "dir"
+   ],
+   "neu": [
+    "für",
+    "schön",
+    "dir",
+    "fürs",
+    "sehr"
+   ]
+  },
+  "was": {
+   "alt": [
+    "ich",
+    "passiert",
+    "du"
+   ],
+   "neu": [
+    "ist",
+    "ich",
+    "soll",
+    "du",
+    "für"
+   ]
+  },
+  "wie": {
+   "alt": [
+    "möglich",
+    "etwa",
+    "viele"
+   ],
+   "neu": [
+    "die",
+    "ein",
+    "ich",
+    "es",
+    "du"
+   ]
+  },
+  "auf": {
+   "alt": [
+    "diese",
+    "ihre",
+    "jeden"
+   ],
+   "neu": [
+    "die",
+    "der",
+    "dem",
+    "den",
+    "das"
+   ]
+  },
+  "Ich": {
+   "alt": [],
+   "neu": []
+  },
+  "mit": {
+   "alt": [
+    "seinem",
+    "ihren",
+    "seiner"
+   ],
+   "neu": [
+    "dem",
+    "der",
+    "einem",
+    "den",
+    "einer"
+   ]
+  },
+  "schon": {
+   "alt": [
+    "seit",
+    "mal",
+    "lange"
+   ],
+   "neu": [
+    "gut",
+    "mal",
+    "wieder",
+    "seit",
+    "in"
+   ]
+  },
+  "noch": {
+   "alt": [
+    "einmal",
+    "immer",
+    "nie"
+   ],
+   "neu": [
+    "nicht",
+    "mal",
+    "ein",
+    "nie",
+    "eine"
+   ]
+  }
+ },
+ "neue_woerter_beispiele": [
+  "Wurmloch",
+  "Dienstmarke",
+  "Zeugenschutzprogramm",
+  "Drogenfahndung",
+  "Webkatalog",
+  "Fangfrage",
+  "Elektromusik",
+  "Fluchtplan",
+  "Schlitzaugen",
+  "Heimatwelt",
+  "Frauengesang",
+  "Flötenmusik",
+  "Sicherheitsfreigabe",
+  "Eisenbahn-Romantik",
+  "Todeszeit",
+  "Bohnenstange",
+  "Klaviertöne",
+  "Schussweite",
+  "Seesack",
+  "Doppelschichten",
+  "Formwandler",
+  "Feuernation",
+  "Besitzurkunde",
+  "Zimmergenossin",
+  "Vordereingang",
+  "Knackarsch",
+  "Herztransplantation",
+  "Königsgarde",
+  "Filzläuse",
+  "Skimaske",
+  "Schuhabdrücke",
+  "Kugelfisch",
+  "Gangmitglieder",
+  "Gefängnisausbruch",
+  "Dreckschweine",
+  "Bezirksgefängnis",
+  "Heizungsgesetz",
+  "Teilliste",
+  "Geburtstagskarte",
+  "Außenteam",
+  "Kneipenschlägerei",
+  "Wasserbomben",
+  "Seeschlange",
+  "Geburtstagsessen",
+  "Quadratwurzel",
+  "Tatperson",
+  "Einsatzbesprechung",
+  "Schuhverkäufer",
+  "Morgentau",
+  "Schreibtischjob",
+  "Buchklub",
+  "Bauchschuss",
+  "College-Abschluss",
+  "Stockholm-Syndrom",
+  "Hochzeitsplanerin",
+  "Hochzeitsfoto",
+  "Viertelmeile",
+  "Flugdeck",
+  "Schlagbolzen",
+  "Straferlass",
+  "Verbindungshaus",
+  "Besucherliste",
+  "Bandprobe",
+  "Überlebensinstinkt",
+  "Disziplinarausschuss",
+  "Gürteltier",
+  "Nierenstein",
+  "Fernzünder",
+  "Strafakte",
+  "Volldepp",
+  "Signalfeuer",
+  "Geheimoperation",
+  "Kissenschlacht",
+  "Silberlöffel",
+  "Augenbinden",
+  "Hausdiener",
+  "Titellied",
+  "Kronrat",
+  "Blaubeerkuchen",
+  "Sprengkapsel",
+  "Schulglocke",
+  "Backbordseite",
+  "Froschschenkel",
+  "Haarteil",
+  "Zollpolitik",
+  "Chorknabe",
+  "Hexenbuch",
+  "Tagesende",
+  "Barrington",
+  "Supersoldaten",
+  "Silberkugel",
+  "DNA-Profil",
+  "Bankauszüge",
+  "Flammenschwert",
+  "Superschurke",
+  "Trommelklänge",
+  "Fußabdrücken",
+  "Blutbeutel",
+  "Glockenschläge",
+  "Hochzeitseinladung",
+  "Jet-Ski",
+  "Übernachtungsparty",
+  "Wettessen",
+  "Schlammbad",
+  "Rückenmassage",
+  "Großsegel",
+  "Muskelpaket",
+  "Leuchtrakete",
+  "Maibach",
+  "Sandpapier",
+  "Kanonenboot",
+  "Geheimoperationen",
+  "Käsebällchen",
+  "Indianergebiet",
+  "Regenbogenbrücke",
+  "Medizinschule",
+  "Schwitzhütte",
+  "Fluchtrisiko",
+  "Suchteam",
+  "Kampfkünstler",
+  "Dollarscheine",
+  "Schauspielkurs",
+  "Westtor",
+  "Landemodul",
+  "Schweinefarm",
+  "Eiskristall",
+  "Riesentitten",
+  "Freak-Show",
+  "Bestandsliste",
+  "Auftragskillerin",
+  "Polizeifoto",
+  "Bezirksstaatsanwaltschaft",
+  "Heiratserlaubnis",
+  "Schlosshund",
+  "Wurstsemmel",
+  "Gaza-Kriegs",
+  "Eheproblemen",
+  "Ohrenentzündung",
+  "DNS-Spuren",
+  "Aushilfslehrer",
+  "Hausengel",
+  "Wartungsdienst",
+  "Kuchenbasar",
+  "Landungsschiff",
+  "Weltraumprogramm",
+  "Göttergatte",
+  "Weibergeschichten",
+  "Satellitenüberwachung",
+  "Kampfkünsten",
+  "Leuchtstäbe",
+  "Teufelsweib",
+  "Sportbar",
+  "Ehrenabzeichen",
+  "Gedankenübertragung",
+  "Handyladen",
+  "Waschsalons",
+  "Turnpike",
+  "Oberlandesgerichtsrat",
+  "Rebellenarmee",
+  "Schattenflotte",
+  "Schildwall",
+  "Bezirksstaatsanwältin",
+  "Arztbericht",
+  "Schwertmeister",
+  "Panama-Kanal",
+  "Fischeier",
+  "Wundränder",
+  "Adoptivschwester",
+  "Kartengeber",
+  "Ärztekongress",
+  "Beobachtungsraum",
+  "Hundeausstellung",
+  "Erstbesteigung",
+  "Gästebucheintrag",
+  "Parkplatzwächter",
+  "Kinderpsychologin",
+  "Panzerdivisionen",
+  "Großfürstin",
+  "Überlebenskünstlerin",
+  "Blutdiamanten",
+  "Kolbenfresser",
+  "Autopsie-Bericht",
+  "Trauerprozess",
+  "Agrardiesel",
+  "Vormieterin",
+  "Schlafmaske",
+  "Risswunde",
+  "Übungssache",
+  "Hängetitten",
+  "Planetenoberfläche",
+  "Fleischwunden",
+  "Kriegskameraden",
+  "Schiffskoch",
+  "Bärenjagd",
+  "Sterbesakramente",
+  "Rippenfraktur",
+  "Essenspause",
+  "Nanomaschinen",
+  "Tagesmärsche",
+  "Schattenwolf"
+ ]
+}
