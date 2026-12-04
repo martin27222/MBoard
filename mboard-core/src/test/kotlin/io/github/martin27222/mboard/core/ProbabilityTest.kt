@@ -281,7 +281,7 @@ class ProbabilityTest {
     @Test fun lowercaseNounBecomesCapitalizedButFrequentLowercaseWordStays() {
         val core: MBoardCore = core(*german)
         assertEquals(Decision.Correct("Haus"), core.decide("haus", "Haus"))
-        // "Leben" nur 16 Stufen (≈ 3-mal) häufiger als "leben": nötig wären 10-mal
+        // "Leben" nur 16 Stufen (≈ 3-mal) häufiger als "leben": nötig wären 25-mal (Quote 0,08)
         assertEquals(Decision.KeepTyped, core.decide("leben", "Leben"))
     }
 

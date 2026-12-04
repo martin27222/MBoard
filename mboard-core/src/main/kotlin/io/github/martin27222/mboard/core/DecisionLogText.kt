@@ -82,6 +82,7 @@ object DecisionLogText {
     private fun frequencyText(f: Frequency): String {
         val parts: List<String> = listOfNotNull(
             "eigen ${num(f.own, 2)}",
+            if (f.family > 0.0) "Familie ${num(f.family, 2)}" else null,
             if (f.conscious > 0.0) "bewusst ${num(f.conscious, 2)}" else null,
             f.dictionaryLanguage?.let { "Wörterbuch $it ${percent(f.dictionary)}" + if (f.dictionaryAfterPrev) " nach Wort davor" else "" } ?: "kein Wörterbuch",
             f.pair?.let { "Paar ${num(it, 2)}" },

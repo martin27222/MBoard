@@ -9,12 +9,14 @@ import kotlin.math.pow
 /**
  * Häufigkeit H eines Worts samt Teilen (README_MBOARD_MODELL.md "Häufigkeit", "Mit Wort davor").
  * [own]: eigene Punkte × Profil-Faktor.  [conscious]: bewusste Punkte (nur beim Getippten).
+ * [family]: eigene Punkte der Wortfamilie × Profil-Faktor × Familien-Faktor (nur beim Getippten aus dem Wörterbuch), in [value] wie [own].
  * [dictionary]: Wörterbuch-Anteil × Sprach-Faktor, beste Sprache [dictionaryLanguage]; 0 = in keinem Wörterbuch.
  * [dictionaryAfterPrev]: [dictionary] stammt aus den Folgewort-Daten (Paar mit dem Wort davor steht im Wörterbuch).
  * [pair]: eigene Paar-Punkte (Wort davor, Wort); null = ohne nutzbares Wort davor.
  */
 data class Frequency(
     val own: Double,
+    val family: Double,
     val conscious: Double,
     val dictionary: Double,
     val dictionaryLanguage: String?,
@@ -74,12 +76,12 @@ class FrequencyModel(private val input: DecisionInput, private val data: Scoring
      *     Kp ÷ (Paare + Kp); bliebe U davon ausgenommen, würden seltene Wörter nach "ich" kaum noch korrigiert (gleicher Maßstab für alle).
      */
     fun ofTyped(consciousPoints: Double): Frequency =
-        word(input.typed, input.atSentenceStart, consciousPoints, afterPrev = true, floor = p.unknownWeight)
+        word(input.typed, input.atSentenceStart, consciousPoints, afterPrev = true, floor = p.unknownWeight, withFamily = true)
 
     /** Häufigkeit eines Kandidaten; Mehrwort-Text: schwächstes Wort, Wort davor nur fürs erste (README_MBOARD_MODELL.md "Mit Wort davor"). */
     fun ofCandidate(text: String): Frequency =
         text.split(' ').filter { it.isNotEmpty() }
-            .mapIndexed { index, word -> word(word, candidateLowerFormCounts, consciousPoints = 0.0, afterPrev = index == 0, floor = 0.0) }
+            .mapIndexed { index, word -> word(word, candidateLowerFormCounts, consciousPoints = 0.0, afterPrev = index == 0, floor = 0.0, withFamily = false) }
             .minByOrNull { it.value }
             ?: error("empty candidate text")
 
@@ -89,20 +91,29 @@ class FrequencyModel(private val input: DecisionInput, private val data: Scoring
      *     weil H₀ mit Kp ÷ (Paare + Kp) schrumpft.
      * [lowerFormCounts]: eigene Punkte und Paare auch von der klein beginnenden Form ([Scoring.personal]).
      * [floor]: Untergrenze von H₀ (U beim Getippten, 0 bei Kandidaten).
+     * [withFamily]: eigene Punkte der Wortfamilie mitzählen ([familyPoints]); nur beim Getippten, nur wenn es im Wörterbuch steht.
+     * WHY nur Getipptes: Kandidaten werden schon über ihre eigenen Punkte gefunden; beim Getippten fehlt sonst jeder Beleg für eine
+     *     seltene Beugungsform.  WHY nur mit Wörterbuch: sonst bekäme ein Tippfehler ("vertippn") Punkte seiner Familie.
      */
-    private fun word(word: String, lowerFormCounts: Boolean, consciousPoints: Double, afterPrev: Boolean, floor: Double): Frequency {
+    private fun word(word: String, lowerFormCounts: Boolean, consciousPoints: Double, afterPrev: Boolean, floor: Double, withFamily: Boolean): Frequency {
         val personal: Personal = Scoring.personal(word, lowerFormCounts, input.nowMs, data.words, config)
         val own: Double = personal.score * data.language.profileFactor(personal.profile, config)
         val usedPrev: String? = if (afterPrev) prev else null
         val dictionary: DictionaryShare? = dictionaryShare(word, usedPrev)
         val shareValue: Double = dictionary?.share ?: 0.0
+        val family: Double = if (withFamily && dictionary != null) p.familyFactor * familyPoints(word) else 0.0
         val denominator: Double = ownTotal + p.alpha
-        val base: Double = maxOf((own + p.alpha * shareValue) / denominator, floor)
+        val base: Double = maxOf((own + family + p.alpha * shareValue) / denominator, floor)
         val pair: Double? = usedPrev?.let { pairPoints(it, word, lowerFormCounts) }
         val mixed: Double = if (pair == null) base else (pair + p.pairPrior * base) / (pairsAfterPrev + p.pairPrior)
         val value: Double = mixed + p.consciousFactor * consciousPoints / denominator
-        return Frequency(own, consciousPoints, shareValue, dictionary?.language, dictionary?.afterPrev == true, pair, value)
+        return Frequency(own, family, consciousPoints, shareValue, dictionary?.language, dictionary?.afterPrev == true, pair, value)
     }
+
+    /** Eigene Punkte × Profil-Faktor aller Wörter derselben Familie ([WordForms.sameFamily]).  WHY Profil-Faktor: wie [own]. */
+    private fun familyPoints(word: String): Double = data.words.snapshot()
+        .filter { WordForms.sameFamily(word, it.word, p.familyMinStem, p.familyMaxEnding) }
+        .sumOf { Decay.scoreAt(it, input.nowMs, config.halfLifeDays) * data.language.profileFactor(it.profile, config) }
 
     private fun pairPoints(prev: String, word: String, lowerFormCounts: Boolean): Double {
         val forms: List<String> = if (lowerFormCounts) listOf(word, WordForms.lowerFirst(word)).distinct() else listOf(word)
@@ -202,8 +213,36 @@ object ProbabilityModel {
                 .filter { it != input.typed && it !in originalWords }
                 .distinct()
                 .map { Word(it, CandidateSource.OWN, 0) }
-        return originals + own
+        val ownWords: Set<String> = own.map { it.word }.toSet()
+        val splits: List<Word> = if (shape != OwnCandidateBlock.NONE) emptyList() else
+            splitWords(input, data, config)
+                .filter { it !in originalWords && it !in ownWords }
+                .distinct()
+                .map { Word(it, CandidateSource.OWN, 0) }
+        return originals + own + splits
     }
+
+    /**
+     * Eigene Wort-Trennung ("mussnich" -> "muss nicht"): linker Teil ist ein bekanntes Wort (Wörterbuch oder eigene Punkte), rechter Teil
+     * ein eigenes Wort im erlaubten Abstand (auch genau gleich).  Gewogen wie Mehrwort-Vorschläge des Originals (Leerzeichen fehlt je Lücke).
+     * WHY eigene: das Original bietet eine Trennung mit zusätzlichem Tippfehler im rechten Teil nicht an (2 Fehler), eigene Wörter nie.
+     * WHY rechts nur eigene Wörter: genau gleiche Wörterbuch-Teile schlägt das Original schon selbst vor; eigene Wörter sind wenige (Zeitbedarf).
+     * WHY Schreibweise des rechten Teils wie gelernt: nach dem Leerzeichen steht ein Nomen groß, alles andere wie gespeichert.
+     */
+    private fun splitWords(input: DecisionInput, data: ScoringData, config: CoreConfig): List<String> {
+        val typed: String = input.typed
+        val minPart: Int = config.probability.splitMinPart
+        if (typed.length < 2 * minPart) return emptyList()
+        return (minPart..typed.length - minPart).flatMap { cut ->
+            val left: String = typed.substring(0, cut)
+            if (!isKnownWord(left, input, data, config)) emptyList() else
+                Scoring.nearOwnWords(typed.substring(cut), data.words, input.nowMs, config, minScore = 0.0).map { "$left ${it.entry.word}" }
+        }
+    }
+
+    /** Wort steht in einem Wörterbuch oder hat eigene Punkte (am Satzanfang auch klein gelernt, [Scoring.personal]). */
+    private fun isKnownWord(word: String, input: DecisionInput, data: ScoringData, config: CoreConfig): Boolean =
+        data.language.frequencies(word).isNotEmpty() || Scoring.personal(word, input.atSentenceStart, input.nowMs, data.words, config).score > 0.0
 
     private fun weigh(word: Word, input: DecisionInput, frequencies: FrequencyModel, errors: ErrorModel, config: CoreConfig): ProbabilityCandidate {
         val typo: ProbabilityTypo = errors.weigh(input.typed, word.word, input.touch, input.atSentenceStart)
