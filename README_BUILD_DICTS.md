@@ -45,7 +45,12 @@ Repo ist öffentlich → nur Quellen, deren Lizenz die Weitergabe abgeleiteter H
 - Filter (`word_filter.py`, getestet): raus GROSSBUCHSTABEN, Englisch (Hunspell en_US), Umschrift (ae/ue/ss), Tippfehler (Nachbarwort 1 Fehler entfernt ≥ 50× häufiger, Endungen ausgenommen); Großgeschriebenes nur als Kompositum aus bekannten Teilen oder laut Hunspell (hält Namen draußen).
 - Mindestens 2 Treffer in Leipzig.  WHY: reine Untertitel-Wörter sind oft Namen oder Vulgäres.
 - Neue Wörter `possibly_offensive` → gelten als gültig, werden bei aktivem Filter aber nicht vorgeschlagen.
-- **KI-Durchsicht (geplant):** nur die Grauzone (mögliche Namen, Komposita, „englisch“) mit Sonnet-Subagenten in Paketen à 1.000; Opus-Stichprobe 500 Wörter, Abweichung < 3 % = ok.  Ergebnis als `tools/dict/review_add.txt` / `review_drop.txt`, der Bau liest sie.  WHY Listen: wiederholbar, von Hand korrigierbar.  Namen: häufige Vornamen und Orte ja, Nachnamen und Filmfiguren nein (Empfehlung, offen).
+- **KI-Durchsicht (DE 2026-12, umgesetzt):** Grauzone ab 10 Treffern (131.000 Wörter: mögliche Namen, Komposita, „englisch“, „tippfehler“, Bindestrich/Apostroph, `ok_klein`) alphabetisch in 27 Pakete à 5.000 → je 1 Sonnet-Subagent nach `tools/dict/review_rules.md`; Ausgabe nur Abweichungen von der Heuristik.  Ergebnis `tools/dict/review_add.txt` (11.900) / `review_drop.txt` (4.800), der Bau liest sie (`load_review`, überstimmt den Filter).  WHY Listen: wiederholbar, von Hand korrigierbar, gelten unabhängig von der Schwelle.
+  - Kosten: ~190.000 Tokens je 5.000 Wörter (≈ 38 je Wort), 3× mehr als geschätzt → vorher an einem Paket messen.
+  - Sonnet markiert unsichere Wörter (~0,3 %) separat → Opus entscheidet sie.  Erst ab Paket 19 eingeführt.
+  - Opus-Stichprobe 500 Wörter blind: 12,4 % Abweichung (Ziel < 3 % verfehlt).  Muster: Sonnet lehnt kleine Orte, Vornamen und Anglizismen ab, die laut Regeln rein sollen (50 von 62); umgekehrt nur 12.  Folge: Fehler sind überwiegend fehlende seltene Wörter, kaum falsche.  Nächstes Mal: Regeln zu Orten/Vornamen mit mehr Beispielen oder Opus für Großgeschriebenes.
+  - Namen-Regel (Empfehlung, unbestätigt): häufige Vornamen und Orte rein, Nachnamen und Filmfiguren raus.
+  - Beispiel Korrektheit: „Benützung“ = süddeutsch/österreichisch/schweizerisch korrekt, kein Fehler.
 
 ## Paare gegen Wörter
 

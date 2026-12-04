@@ -179,16 +179,35 @@ def load_english() -> frozenset:
         return frozenset(line.split("/")[0].strip() for line in f if line.strip())
 
 
+def load_review() -> dict[str, str]:
+    """KI-Durchsicht (README_BUILD_DICTS.md): Wort → Grund, überstimmt den Filter.  Ein Wort je Zeile.
+    WHY Dateien im Repo: Bau bleibt wiederholbar, Listen von Hand korrigierbar."""
+    out: dict[str, str] = {}
+    for name, reason in (("review_drop.txt", "ki_raus"), ("review_add.txt", "ok_ki")):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                w = line.strip()
+                if w in out:
+                    raise SystemExit(f"{w} steht in beiden Review-Listen")
+                if w:
+                    out[w] = reason
+    log(f"review: {len(out):,} Wörter überstimmt")
+    return out
+
+
 def classify_candidates(oov: dict[str, Counter], words: list[str], known: list[int]) -> list[tuple]:
     """Alle unbekannten Wörter ab CANDIDATE_LIST_MIN mit Filter-Grund: (wort, gesamt, leipzig, untertitel, grund)."""
     total = oov["leipzig"] + oov["subtitles"]
     lex = Lexicon(known=dict(zip(words, known)), english=load_english(), spelled_ok=hunspell_lookup())
+    override = load_review()
     cands = [(w, c) for w, c in total.most_common() if c >= CANDIDATE_LIST_MIN]
     log(f"kandidaten ab {CANDIDATE_LIST_MIN}: {len(cands):,}")
     out = []
     t0 = time.time()
     for n, (w, c) in enumerate(cands):
-        out.append((w, c, oov["leipzig"][w], oov["subtitles"][w], classify(w, c, lex, FILTER)))
+        reason = override[w] if w in override else classify(w, c, lex, FILTER)
+        out.append((w, c, oov["leipzig"][w], oov["subtitles"][w], reason))
         if n % 50_000 == 0:
             log(f"filter {n:,}/{len(cands):,} {time.time() - t0:.0f}s")
     return out
