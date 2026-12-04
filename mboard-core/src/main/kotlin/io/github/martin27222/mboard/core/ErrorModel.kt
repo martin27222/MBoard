@@ -141,14 +141,17 @@ class ErrorModel(
      * dazu Groß-/Kleinschreibung (nicht am Satzanfang) und Korrektur-Paar × (1 + M × Punkte), höchstens 1.
      * WHY F auf alle außer dem wahrscheinlichsten Schritt: unabhängig von der Reihenfolge im Wort (wie im Nachbau).
      * WHY Groß/klein nicht am Satzanfang: dort bestimmt die Satzanfang-Regel die Schreibweise, nicht der Tippende.
+     * WHY Groß/klein außerhalb von F: sonst würde die Quote 0,2 zum "ersten" Schritt und machte den Buchstaben-Fehler 3-mal billiger
+     *     ("vertippe" -> "Vertipper": Groß/klein wirkte nur noch × 0,6 statt × 0,2).
      */
     fun weigh(typed: String, candidate: String, touch: TouchInput?, atSentenceStart: Boolean): ProbabilityTypo {
         val letters: List<WeighedEdit> = Typos.align(typed, candidate) { -ln(rate(it, touch)) }.placed.map { WeighedEdit(it.edit, rate(it, touch), keyDistance(it, touch)) }
         val case: WeighedEdit? = if (!atSentenceStart && caseDiffers(typed, candidate))
             WeighedEdit(Edit.CaseChanged(candidate.first()), p.caseChanged, keyDistance = null) else null
         val edits: List<WeighedEdit> = letters + listOfNotNull(case)
-        val factors: List<Double> = edits.map { it.factor }.sortedDescending()
-        val product: Double = factors.drop(1).fold(factors.firstOrNull() ?: 1.0) { acc, f -> acc * minOf(1.0, f * p.followUpFactor) }
+        val factors: List<Double> = letters.map { it.factor }.sortedDescending()
+        val letterProduct: Double = factors.drop(1).fold(factors.firstOrNull() ?: 1.0) { acc, f -> acc * minOf(1.0, f * p.followUpFactor) }
+        val product: Double = letterProduct * (case?.factor ?: 1.0)
         val pairPoints: Double = if (typed == candidate) 0.0 else corrections.pointsOf(typed, candidate, nowMs, config.halfLifeDays)
         return ProbabilityTypo(TypoWeight(minOf(1.0, product * (1.0 + p.correctionPairFactor * pairPoints)), edits), pairPoints)
     }

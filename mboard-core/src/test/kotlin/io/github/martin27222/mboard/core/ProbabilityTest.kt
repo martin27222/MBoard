@@ -272,6 +272,12 @@ class ProbabilityTest {
         assertEquals(1.0, typo("leben", "Leben", atSentenceStart = true), 0.0)
     }
 
+    @Test fun caseRateIsNotBoostedByFollowUpFactor() {
+        // Fall "vertippe" -> "Vertipper" (Gerät 2026-12-04): Groß/klein zählt nicht als erster Schritt, der Buchstaben-Fehler bekommt kein F
+        val p: ProbabilityConfig = config.probability
+        assertEquals(p.omitted * p.caseChanged, typo("vertippe", "Vertipper"), 1e-12)
+    }
+
     @Test fun lowercaseNounBecomesCapitalizedButFrequentLowercaseWordStays() {
         val core: MBoardCore = core(*german)
         assertEquals(Decision.Correct("Haus"), core.decide("haus", "Haus"))
