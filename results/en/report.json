@@ -1,0 +1,731 @@
+{
+ "sprache": "en",
+ "quellen": [
+  "eng_news_2025_1M",
+  "eng_news_2024_1M",
+  "eng_news_2023_1M",
+  "eng_news_2020_1M",
+  "eng_news_2019_1M",
+  "eng_news_2018_1M",
+  "eng_newscrawl-public_2018_1M",
+  "eng_wikipedia_2016_1M",
+  "eng_web_2014_1M",
+  "v2024_en_jede_4"
+ ],
+ "gewichte": {
+  "subtitles": 1,
+  "leipzig": 9
+ },
+ "tokens_je_quellart": {
+  "leipzig": 169533594,
+  "subtitles": 1533755436
+ },
+ "woerter_alt": 160715,
+ "paare_alt": 481875,
+ "tokens_training": 2916437246,
+ "unbekannt_test_alt_%": {
+  "leipzig": 7.55,
+  "subtitles": 6.64
+ },
+ "ausgeliefert": "ab_10",
+ "varianten": [
+  {
+   "min_anzahl": 10,
+   "neue_woerter": 58239,
+   "paare_vor_grenze": 1568348,
+   "paare": 1568348,
+   "dict_koerper_byte": 7733514,
+   "trefferquote_%": {
+    "leipzig": {
+     "paare": 400010,
+     "alt_top3": 13.39,
+     "neu_top3": 25.25,
+     "alt_liste": 13.39,
+     "neu_liste": 39.86
+    },
+    "subtitles": {
+     "paare": 400000,
+     "alt_top3": 16.08,
+     "neu_top3": 25.29,
+     "alt_liste": 16.08,
+     "neu_liste": 45.19
+    }
+   },
+   "unbekannt_test_%": {
+    "leipzig": 3.86,
+    "subtitles": 5.5
+   },
+   "neue_woerter_beispiele": [
+    "New",
+    "Oh",
+    "City",
+    "President",
+    "Captain",
+    "United",
+    "Earth",
+    "Ms",
+    "State",
+    "General",
+    "Street",
+    "World",
+    "Chief",
+    "Park",
+    "Yeah",
+    "National",
+    "May",
+    "University",
+    "Black",
+    "Minister",
+    "Uncle",
+    "Mother",
+    "County",
+    "Department",
+    "outta",
+    "ok",
+    "Red",
+    "Hey",
+    "School",
+    "Police",
+    "Big",
+    "War",
+    "High",
+    "Detective",
+    "Center",
+    "Island",
+    "Lieutenant",
+    "Jin",
+    "Army",
+    "Colonel",
+    "Group",
+    "Yes",
+    "Professor",
+    "Agent",
+    "Director",
+    "Council",
+    "Team",
+    "Road",
+    "Club",
+    "Officer",
+    "Doc",
+    "Office",
+    "Ma",
+    "Princess",
+    "River",
+    "Brother",
+    "League",
+    "Hong",
+    "Air",
+    "Aunt",
+    "Force",
+    "Prime",
+    "Commander",
+    "Al",
+    "Party",
+    "News",
+    "Blue",
+    "Lake",
+    "Ho",
+    "International",
+    "Hill",
+    "Sun",
+    "Valley",
+    "Service",
+    "Min",
+    "Inspector",
+    "Health",
+    "Grand",
+    "Mum",
+    "Bay",
+    "Woo",
+    "Company",
+    "Hospital",
+    "College",
+    "Holy",
+    "Government",
+    "Security",
+    "District",
+    "Cup",
+    "Li",
+    "Dong",
+    "Hotel",
+    "Ah",
+    "Act",
+    "Sister",
+    "Van",
+    "Special",
+    "Committee",
+    "Board",
+    "Times"
+   ]
+  },
+  {
+   "min_anzahl": 20,
+   "neue_woerter": 43730,
+   "paare_vor_grenze": 1493359,
+   "paare": 1493359,
+   "dict_koerper_byte": 7314287,
+   "trefferquote_%": {
+    "leipzig": {
+     "paare": 400010,
+     "alt_top3": 13.39,
+     "neu_top3": 25.24,
+     "alt_liste": 13.39,
+     "neu_liste": 39.84
+    },
+    "subtitles": {
+     "paare": 400000,
+     "alt_top3": 16.08,
+     "neu_top3": 25.29,
+     "alt_liste": 16.08,
+     "neu_liste": 45.19
+    }
+   },
+   "unbekannt_test_%": {
+    "leipzig": 3.93,
+    "subtitles": 5.51
+   },
+   "neue_woerter_beispiele": [
+    "New",
+    "Oh",
+    "City",
+    "President",
+    "Captain",
+    "United",
+    "Earth",
+    "Ms",
+    "State",
+    "General",
+    "Street",
+    "World",
+    "Chief",
+    "Park",
+    "Yeah",
+    "National",
+    "May",
+    "University",
+    "Black",
+    "Minister",
+    "Uncle",
+    "Mother",
+    "County",
+    "Department",
+    "outta",
+    "ok",
+    "Red",
+    "Hey",
+    "School",
+    "Police",
+    "Big",
+    "War",
+    "High",
+    "Detective",
+    "Center",
+    "Island",
+    "Lieutenant",
+    "Jin",
+    "Army",
+    "Colonel",
+    "Group",
+    "Yes",
+    "Professor",
+    "Agent",
+    "Director",
+    "Council",
+    "Team",
+    "Road",
+    "Club",
+    "Officer",
+    "Doc",
+    "Office",
+    "Ma",
+    "Princess",
+    "River",
+    "Brother",
+    "League",
+    "Hong",
+    "Air",
+    "Aunt",
+    "Force",
+    "Prime",
+    "Commander",
+    "Al",
+    "Party",
+    "News",
+    "Blue",
+    "Lake",
+    "Ho",
+    "International",
+    "Hill",
+    "Sun",
+    "Valley",
+    "Service",
+    "Min",
+    "Inspector",
+    "Health",
+    "Grand",
+    "Mum",
+    "Bay",
+    "Woo",
+    "Company",
+    "Hospital",
+    "College",
+    "Holy",
+    "Government",
+    "Security",
+    "District",
+    "Cup",
+    "Li",
+    "Dong",
+    "Hotel",
+    "Ah",
+    "Act",
+    "Sister",
+    "Van",
+    "Special",
+    "Committee",
+    "Board",
+    "Times"
+   ]
+  },
+  {
+   "min_anzahl": 30,
+   "neue_woerter": 36238,
+   "paare_vor_grenze": 1442847,
+   "paare": 1442847,
+   "dict_koerper_byte": 7052718,
+   "trefferquote_%": {
+    "leipzig": {
+     "paare": 400010,
+     "alt_top3": 13.39,
+     "neu_top3": 25.22,
+     "alt_liste": 13.39,
+     "neu_liste": 39.83
+    },
+    "subtitles": {
+     "paare": 400000,
+     "alt_top3": 16.08,
+     "neu_top3": 25.29,
+     "alt_liste": 16.08,
+     "neu_liste": 45.19
+    }
+   },
+   "unbekannt_test_%": {
+    "leipzig": 3.98,
+    "subtitles": 5.51
+   },
+   "neue_woerter_beispiele": [
+    "New",
+    "Oh",
+    "City",
+    "President",
+    "Captain",
+    "United",
+    "Earth",
+    "Ms",
+    "State",
+    "General",
+    "Street",
+    "World",
+    "Chief",
+    "Park",
+    "Yeah",
+    "National",
+    "May",
+    "University",
+    "Black",
+    "Minister",
+    "Uncle",
+    "Mother",
+    "County",
+    "Department",
+    "outta",
+    "ok",
+    "Red",
+    "Hey",
+    "School",
+    "Police",
+    "Big",
+    "War",
+    "High",
+    "Detective",
+    "Center",
+    "Island",
+    "Lieutenant",
+    "Jin",
+    "Army",
+    "Colonel",
+    "Group",
+    "Yes",
+    "Professor",
+    "Agent",
+    "Director",
+    "Council",
+    "Team",
+    "Road",
+    "Club",
+    "Officer",
+    "Doc",
+    "Office",
+    "Ma",
+    "Princess",
+    "River",
+    "Brother",
+    "League",
+    "Hong",
+    "Air",
+    "Aunt",
+    "Force",
+    "Prime",
+    "Commander",
+    "Al",
+    "Party",
+    "News",
+    "Blue",
+    "Lake",
+    "Ho",
+    "International",
+    "Hill",
+    "Sun",
+    "Valley",
+    "Service",
+    "Min",
+    "Inspector",
+    "Health",
+    "Grand",
+    "Mum",
+    "Bay",
+    "Woo",
+    "Company",
+    "Hospital",
+    "College",
+    "Holy",
+    "Government",
+    "Security",
+    "District",
+    "Cup",
+    "Li",
+    "Dong",
+    "Hotel",
+    "Ah",
+    "Act",
+    "Sister",
+    "Van",
+    "Special",
+    "Committee",
+    "Board",
+    "Times"
+   ]
+  },
+  {
+   "min_anzahl": 1000000000000,
+   "neue_woerter": 0,
+   "paare_vor_grenze": 1046781,
+   "paare": 1046781,
+   "dict_koerper_byte": 5217879,
+   "trefferquote_%": {
+    "leipzig": {
+     "paare": 400010,
+     "alt_top3": 13.39,
+     "neu_top3": 23.99,
+     "alt_liste": 13.39,
+     "neu_liste": 37.88
+    },
+    "subtitles": {
+     "paare": 400000,
+     "alt_top3": 16.08,
+     "neu_top3": 25.14,
+     "alt_liste": 16.08,
+     "neu_liste": 44.94
+    }
+   },
+   "unbekannt_test_%": {
+    "leipzig": 7.55,
+    "subtitles": 6.64
+   },
+   "neue_woerter_beispiele": []
+  }
+ ],
+ "dict_groesse_mb": 7.7,
+ "beispiele": {
+  "I": {
+   "alt": [
+    "mean",
+    "don't",
+    "think"
+   ],
+   "neu": [
+    "was",
+    "don't",
+    "have",
+    "can",
+    "think"
+   ]
+  },
+  "you": {
+   "alt": [
+    "have",
+    "can",
+    "know"
+   ],
+   "neu": [
+    "know",
+    "have",
+    "can",
+    "are",
+    "want"
+   ]
+  },
+  "the": {
+   "alt": [
+    "new",
+    "first",
+    "same"
+   ],
+   "neu": [
+    "first",
+    "same",
+    "way",
+    "most",
+    "world"
+   ]
+  },
+  "it": {
+   "alt": [
+    "would",
+    "was",
+    "is"
+   ],
+   "neu": [
+    "was",
+    "is",
+    "to",
+    "would",
+    "will"
+   ]
+  },
+  "don't": {
+   "alt": [
+    "think",
+    "have",
+    "know"
+   ],
+   "neu": [
+    "know",
+    "you",
+    "want",
+    "have",
+    "think"
+   ]
+  },
+  "I'm": {
+   "alt": [
+    "sure",
+    "a",
+    "not"
+   ],
+   "neu": [
+    "not",
+    "sorry",
+    "gonna",
+    "going",
+    "a"
+   ]
+  },
+  "thank": {
+   "alt": [
+    "goodness",
+    "God",
+    "you"
+   ],
+   "neu": [
+    "you",
+    "God",
+    "the",
+    "me",
+    "goodness"
+   ]
+  },
+  "good": {
+   "alt": [
+    "idea",
+    "and",
+    "for"
+   ],
+   "neu": [
+    "to",
+    "night",
+    "morning",
+    "for",
+    "luck"
+   ]
+  },
+  "how": {
+   "alt": [
+    "do",
+    "many",
+    "much"
+   ],
+   "neu": [
+    "to",
+    "much",
+    "do",
+    "you",
+    "are"
+   ]
+  },
+  "what": {
+   "alt": [
+    "they",
+    "is",
+    "I"
+   ],
+   "neu": [
+    "are",
+    "do",
+    "is",
+    "I",
+    "you"
+   ]
+  },
+  "see": {
+   "alt": [
+    "it",
+    "a",
+    "that"
+   ],
+   "neu": [
+    "you",
+    "the",
+    "that",
+    "what",
+    "it"
+   ]
+  },
+  "going": {
+   "alt": [
+    "into",
+    "out",
+    "on"
+   ],
+   "neu": [
+    "to",
+    "on",
+    "through",
+    "back",
+    "out"
+   ]
+  },
+  "want": {
+   "alt": [
+    "you",
+    "it",
+    "a"
+   ],
+   "neu": [
+    "to",
+    "you",
+    "me",
+    "a",
+    "it"
+   ]
+  },
+  "let's": {
+   "alt": [
+    "go",
+    "say",
+    "see"
+   ],
+   "neu": [
+    "go",
+    "get",
+    "see",
+    "just",
+    "do"
+   ]
+  },
+  "have": {
+   "alt": [
+    "you",
+    "been",
+    "a"
+   ],
+   "neu": [
+    "to",
+    "a",
+    "been",
+    "you",
+    "the"
+   ]
+  },
+  "will": {
+   "alt": [
+    "have",
+    "not",
+    "be"
+   ],
+   "neu": [
+    "be",
+    "you",
+    "not",
+    "have",
+    "take"
+   ]
+  },
+  "can": {
+   "alt": [
+    "do",
+    "get",
+    "be"
+   ],
+   "neu": [
+    "be",
+    "you",
+    "I",
+    "do",
+    "get"
+   ]
+  },
+  "in": {
+   "alt": [
+    "which",
+    "this",
+    "a"
+   ],
+   "neu": [
+    "the",
+    "a",
+    "this",
+    "my",
+    "his"
+   ]
+  },
+  "of": {
+   "alt": [
+    "this",
+    "these",
+    "a"
+   ],
+   "neu": [
+    "the",
+    "a",
+    "this",
+    "course",
+    "his"
+   ]
+  },
+  "at": {
+   "alt": [
+    "all",
+    "a",
+    "least"
+   ],
+   "neu": [
+    "the",
+    "a",
+    "least",
+    "all",
+    "this"
+   ]
+  }
+ }
+}
