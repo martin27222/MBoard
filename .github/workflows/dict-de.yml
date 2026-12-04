@@ -1,5 +1,7 @@
 # Baut ein HeliBoard-Wörterbuch (Sprache wählbar) aus der HeliBoard-Basis + Leipzig-Korpora + OpenSubtitles und vergleicht es mit der Basis.
 # WHY GitHub Actions: Quellen sind aus der Claude-Cloud nicht erreichbar.  WHY eigener Branch ohne App-Code: kein APK-Pre-Release.
+# WHY Dateiname dict-de.yml trotz aller Sprachen: nur manuell startbare Workflows werden von GitHub nur unter einem schon
+# registrierten Pfad gefunden (Umbenennen → Start per API 404, solange die Datei nicht auf main liegt).
 name: Dict
 
 # WHY nur manuell: Bau dauert ~1 h und ist nur nach Änderung der Quellen/Skripte nötig, nicht bei jedem Push.
