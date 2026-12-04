@@ -10,11 +10,16 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        applicationId = "io.github.martin27222.mboard" // MBOARD: eigene Paket-ID (upstream: helium314.keyboard)
         minSdk = 21
         targetSdk = 37
         versionCode = 4301
         versionName = "4.3-beta2"
+        // MBOARD: CI-Laufnummer in Version, damit Obtainium/Android jedes Release als Update erkennen
+        System.getenv("MBOARD_BUILD_NUMBER")?.toInt()?.let { build ->
+            versionCode = versionCode!! * 1000 + build
+            versionName = "$versionName-mboard.$build"
+        }
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -22,8 +27,23 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    // MBOARD: festes Signatur-Zertifikat aus CI-Secrets, damit Updates ueber vorherige Versionen installierbar sind
+    val mboardKeystore = System.getenv("MBOARD_KEYSTORE_FILE")
+    signingConfigs {
+        if (mboardKeystore != null) {
+            create("mboard") {
+            storeFile = file(mboardKeystore)
+            storePassword = System.getenv("MBOARD_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("MBOARD_KEY_ALIAS")
+            keyPassword = System.getenv("MBOARD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // MBOARD: ohne Secrets Debug-Signatur, damit die APK trotzdem installierbar ist
+            signingConfig = if (mboardKeystore != null) signingConfigs.getByName("mboard") else signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false
@@ -66,7 +86,7 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "HeliBoard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "MBoard_${defaultConfig.versionName}-${variant.buildType}.apk" // MBOARD: Dateiname
                 }
             }
         }
@@ -110,6 +130,8 @@ android {
     }
 
     namespace = "helium314.keyboard.latin"
+    // MBOARD: AGP 9 erzeugt Unit-Test-Tasks nur fuer testBuildType; ohne diese Zeile fehlt testRunTestsUnitTest (Upstream-Workflow "Test build" rot)
+    testBuildType = "runTests"
     lint {
         abortOnError = true
     }
@@ -117,6 +139,7 @@ android {
 
 dependencies {
     // androidx
+    implementation(project(":mboard-core")) // MBOARD: Bewertungsschicht (reines Kotlin)
     implementation("androidx.core:core-ktx:1.17.0") // 1.18.0 requires minSdk 23
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.autofill:autofill:1.3.0")

@@ -1,0 +1,105 @@
+# MBoard Wahrscheinlichkeitsmodell — Formeln und Startwerte
+
+Zweites Bewertungs-Modell neben dem Punkte-Modell (Umschalter).  Entscheidungen, Schritte, Fertig-Kriterium: `plans/F5_wahrscheinlichkeitsmodell.md`.  Regeln des Punkte-Modells: `README_MBOARD_CORE.md`.
+Stand: Schritt 1 gebaut (`ProbabilityModel.kt`, `ProbabilityConfig.kt`: Häufigkeit, Entscheidung, Umschalter, Zähler „bewusst“, F); Vertippen nur mit Startquoten, ohne Paare.  Schritte 2–4 geplant.  Alle Zahlen sind Startwerte (`ProbabilityConfig`), geprüft nur im Nachbau und in Kern-Tests (`ProbabilityTest`), nicht im Alltag.
+
+## Grundidee
+
+Gewicht eines Kandidaten = Wahrscheinlichkeit, dass man sich so vertippt × Häufigkeit des Worts.  Das Getippte tritt immer mit an (0 Tippfehler).  Korrigiert wird, wenn der beste Kandidat mindestens X-mal so viel wiegt.
+
+Beispiel „aondern“ (20.000 eigene Punkte, Fehlerquote 2 %): „sondern“ = 0,02 × 0,027 % gegen „oder“ = 0,02³ × 0,36 % → „sondern“ gewinnt etwa 180-fach, ohne Score-Umrechnung.
+
+## Formeln
+
+Alle Gewichte relativ zu „genau so gemeint“ = 1.
+
+**Häufigkeit**
+`H(w) = (c(w) × Profil-Faktor + B × bewusst(w) + α × D(w)) ÷ (N + α)`
+- `c(w)`: eigene Punkte (verblasst).  `bewusst(w)`: nur für das Getippte; 1 je Zurücknehmen, Neu-Tippen, drittem Wort (eigene Ablage, verblasst gleich, wird mit dem Wort zurückgenommen).  Ohne Profil-Faktor (WHY: bewusst Getipptes soll in keinem Satz wegkorrigiert werden, wie der Schutz im Punkte-Modell).  Korrektur gelöscht und neu getippt: zählt schon beim Tippen als 1, gespeichert erst beim Übernehmen.
+- `N`: Summe aller eigenen Punkte.
+- Eigene Punkte eines Kandidaten: bei groß Getipptem (Satzanfang oder Großbuchstabe von Hand) zählt auch die klein gelernte Form.  WHY: der Kandidat steht dann groß da, gelernt ist er klein.
+- Korrektur gelöscht und neu getippt, Getipptes gewinnt: Grund „Neu-Tippen“ → am Satzanfang nicht wieder großgeschrieben (wie im Punkte-Modell).
+- `D(w)`: Wörterbuch-Anteil × Sprach-Faktor; bei mehreren Sprachen der größte Wert.  Sprach-Faktor und Profil-Faktor wie bisher (`Language.kt`).
+- Wörterbuch-Anteil aus dem Häufigkeitswert f (0…255) je geladenem Wörterbuch, verankert am stärksten Ankerwort der Sprache (Anker-f, abgefragt je Entscheidung): Log-Skala `Anteil = Anker-Anteil × 1,07^(f − Anker-f)`; Ungarisch nach Rang (Zipf) `Anteil = 1 ÷ (12 × Rang)`, `Rang = 80 + 256 × (Anker-f − f)`.  Kein Ankerwort im Wörterbuch: Anker-f = 254.  Höchstens 1.
+  WHY Anker statt fester Spitze: die Spitze liegt je Wörterbuch woanders (Messung 2026-12-04, s. Tabelle); feste Konstanten je Sprache wären nach Wechsel auf das eigene DE-Wörterbuch um Faktor ≈ 15 falsch.  WHY Ungarisch nach Rang: dort steigt f linear mit dem Rang, nicht mit dem Logarithmus; Log-Skala gäbe „döntést“ 2,7 % statt ≈ 0,004 %.
+
+  | Wörterbuch | Wörter | höchstes f | Skala (Steigung ln(Rang) über f) | Beispiel |
+  |---|---|---|---|---|
+  | DE eingebaut | 206.000 | 216 („der“) | Log, Stufe 1,070–1,075 | „ich“ f 139, „sondern“ 159 |
+  | DE eigenes (Lauf 4) | 1,34 Mio. | 254 („die“) | Log, Stufe 1,05–1,07 | „ich“ f 249, „sondern“ 195 |
+  | EN-US / ES | 161.000 / 236.000 | 222 / 225 | Log, Stufe 1,066–1,083 | |
+  | HU | 65.000 | 254, 160 Wörter gleichauf | linear im Rang: Rang ≈ 80 + 256 × (254 − f) | „döntést“ f 246 |
+
+  Probe: Summe aller Anteile DE eingebaut 0,84, eigenes DE 1,07 (sollte 1 sein).
+- Getipptes ohne Punkte und ohne Wörterbuch: fester Wert U (Start 10⁻¹⁰, einstellbar).  U ist zugleich die Untergrenze: schwächere Kandidaten korrigieren nie.
+
+**Mit Wort davor**
+`H(w | davor) = (Paar(davor, w) + Kp × H₀) ÷ (Paare(davor) + Kp)`
+- `H₀` = H(w), wobei D(w) durch den Folgewort-Anteil des Wörterbuchs ersetzt wird, falls das Paar dort steht.
+- `Kp` Start 5: nach 5 eigenen Beobachtungen zählt das Eigene zur Hälfte.  Ohne nutzbares Wort davor: H(w).
+- Mehrwort-Vorschlag: kleinstes H der Wörter (schwächstes Glied, wie beim Sprach-Faktor) × Quote „Leerzeichen fehlt“ je Lücke; Wort davor nur für das erste Wort.  Verworfen: Produkt der H, weil 2 Wörter dann gegen 1 Wort immer verlieren („dothst“ → „do that“ scheiterte im Nachbau).
+
+**Vertippen** (Produkt je Schritt, Zerlegung mit dem höchsten Produkt wie bisher)
+- Quote eines Fehlers: `(Fehler + K × Startquote) ÷ (Zähler gemeint + K)`, zuerst je Buchstabe, dann je (Buchstabe davor, Buchstabe) auf dieselbe Art darüber.  K Start 500 Buchstaben.
+- Startquoten (ohne Beleg, Summe 2 % je Buchstabe): statt 1,0 % (verteilt auf die Nachbartasten) | fehlt 0,67 % | zu viel 0,13 % (5 : 1, Vorgabe Martin) | vertauscht 0,2 % | Leerzeichen fehlt 0,2 %.
+- Buchstabe statt Buchstabe mit Fingerpunkt: `g × Dichte(Punkt | gemeinte Taste) ÷ Dichte(Punkt | getroffene Taste) + (1 − g) × Quote`, höchstens 1.  Dichte = 2D-Glockenkurve; Mitte = Tastenmitte (Versatz ist schon abgezogen), Breite = gemessene Streuung je Taste und Achse aus `FingerStats`, mit der Gesamtstreuung aufgefüllt wie beim Versatz.  Ohne Fingerpunkt: nur die Quote.
+- Ab dem 2. Schritt: Faktor × F, höchstens 1.
+- Korrektur-Paar (E11): Vertippen × (1 + M × Punkte des Paars „getippt → dieser Kandidat“), höchstens 1.  Beispiel „is“ im deutschen Satz: „is“ wiegt ca. 6-mal so viel wie „ist“ mit fehlendem „t“, nötig ist Faktor 2 × 6 = 12 → mit M = 7 nach 2 manuellen Korrekturen (1 + 7 × 2 = 15).  Wirkt von selbst nur in der passenden Sprache: im englischen Satz wiegt „is“ mehrere hundert Mal so viel wie das deutsche „ist“ (Sprach-Faktor), dafür reichen die Paar-Punkte nicht.  Kein eigenes Sprachprofil für Korrektur-Paare.
+
+**Gewicht** = Vertippen × H^λ.  Entscheidung: E1.
+
+**Lernen** (E10 im Plan): ein stehen gelassenes Wort bekommt als Punkt den Anteil Gewicht des Getippten ÷ Summe aller Kandidaten-Gewichte.  Bewusste Punkte (Zurücknehmen, Neu-Tippen) immer voll.
+
+## Startwerte
+
+| Wert | Start | Bedeutung | WHY / Befund im Nachbau (Treffer von 62, Start = 60) |
+|---|---|---|---|
+| α | 10.000 | Gewicht des ganzen Wörterbuchs in getippten Wörtern | 10.000 bis 30.000 gleich; 1.000 → 57, 3.000 → 58, 100.000 → 59.  Nicht unter 10.000 |
+| U | 10⁻¹⁰ | Gewicht eines Getippten ohne Punkte und ohne Wörterbuch; zugleich Untergrenze für Korrekturen | 10⁻⁸ ließ „wortlämhe“ und „dothst“ stehen (59); kleiner als 10⁻¹⁰ ohne Wirkung.  Preis: unbekannter Name wird einmal korrigiert, bis er zurückgenommen ist |
+| X | 2 | Kandidat muss so viel mehr wiegen als das Getippte | 1 und 3 bis 5 → 59, 10 → 58.  X > 1, weil eine falsche Korrektur mehr stört als eine fehlende |
+| B | 50 | Faktor für bewusste Punkte des Getippten | 5 bis 200 gleich (im Nachbau nur 2 Fälle) |
+| M | 7 | Faktor je Punkt eines Korrektur-Paars (manuelle Korrektur) | Vorgabe Martin: kleiner als B.  Nicht im Nachbau; Rechenbeispiel s. Formeln |
+| F | 3 | 2. und weitere Tippfehler im Wort so viel wahrscheinlicher | 3 bis 10 gleich; 1 und 2 → 59 (Wort mit 2 Fehlern bleibt stehen) |
+| λ | 1 | Hochzahl auf der Häufigkeit (Reserve-Regler) | 0,85 und 1,15 → 59; 0,7 und 1,3 → 58 |
+| g | 0,7 | Anteil Glockenkurve gegen Fehler-Tabelle (Vorgabe Martin) | 0,7 bis 1,0 gleich; 0,3 und 0,5 → 59 |
+| Breite Glockenkurve | gemessen; Nachbau 0,3 Tasten | Streuung der Tipps je Taste | Empfindlichster Wert: 0,3 bis 0,35 gut; 0,2 und 0,4 → 58; 0,5 → 56 |
+| fehlt : zu viel | 5 : 1 (0,67 % : 0,13 %) | Vorgabe Martin: ein Buchstabe fehlt öfter, als einer zu viel ist | 3 : 1 bis 5 : 1 → 60; 1 : 1 → 58 („nich“ → „ich“, „kan“ → „an“); 10 : 1 → 59.  Kein belegter Wert aus Studien |
+| statt (Nachbartaste) | 1,0 % gesamt, im Nachbau 0,17 % je Nachbartaste | Tabellen-Anteil ohne Fingerpunkt | 0,05 % bis 0,5 % gleich |
+| statt (ferne Taste) | 0,02 % | nicht im Plan festgelegt, Wert des Nachbaus | 10-fach höher → 59 („thx“ → „the“) |
+| vertauscht | 0,2 % | Nachbarn vertauscht | 0,05 % bis 1 % gleich |
+| Leerzeichen fehlt | 0,2 % | je Lücke im Mehrwort-Vorschlag | 0,05 % bis 1 % gleich (nur 2 Fälle) |
+| Nachbartaste | Mitten höchstens 1,2 Tasten auseinander | sonst ferne Taste; ohne Tastenlage gilt Nachbartaste (**Annahme**) | Wert des Nachbaus (schräge Nachbarn) |
+| Anker-Anteil | DE der/die/und 3 %, EN „the“ 4 %, ES de/que 4 % | Anteil des stärksten Ankerworts | Größenordnung, ohne nachgeprüfte Quelle |
+| Stufe Log-Skala | 1,07 (DE, EN, ES, andere) | Faktor je f-Stufe | gemessen, s. Tabelle oben |
+| HU Rang-Skala | Rang 80 bei Anker-f, 256 Ränge je Stufe, Summe 12 | Zipf-Umrechnung | gemessen am eingebauten Wörterbuch |
+| Mindestanteil Deutsch/Englisch | 8 % (`languageFloor`, bisher 12,5 %; gilt für beide Modelle) | Sprach-Faktor eines englischen Worts im deutschen Satz: 2 × 8 % = 0,16 statt 0,25 | Vorgabe Martin.  Im Nachbau ohne Änderung der Treffer; „is“ bleibt trotzdem (s. unten) |
+| K | 500 Buchstaben | Tipps, bis die eigene Fehlerquote zur Hälfte zählt | nicht im Nachbau |
+| Kp | 5 | eigene Paar-Beobachtungen bis halbe Wirkung | nicht im Nachbau |
+
+Summe der Startquoten je Buchstabe: 2 % (Größenordnung nach Palin et al. 2019, Zahl nicht nachgeprüft; misst Fehler nach Korrektur).  Die eigenen Zähler ersetzen sie.
+
+## Nachbau (2026-12-04)
+
+`tools/nachbau/` rechnet beide Modelle in Python nach (kein App-Code): `python3 sim.py` (alle Fälle), `python3 sweep.py` (jeden Startwert einzeln verändern).  Braucht `de_50k.txt` und `en_50k.txt` (Untertitel-Häufigkeiten, [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords), `content/2018/<sprache>/`) im selben Ordner; nicht im Repo (Lizenz CC BY-SA).
+
+**Ergebnis:** 62 Fälle (12 von Martin, 50 eigene): Wahrscheinlichkeit 60 richtig, Punkte 49.
+- Gewinn bei gültigen, aber unwahrscheinlichen Wörtern: „sue“ → „sie“, „dei“ → „die“, „dsa“ → „das“, „hoer“ → „hier“, „bim“ → „bin“, „bite“ → „bitte“.  Das Punkte-Modell lässt sie stehen, weil sie in einem Wörterbuch stehen.
+- Bleibt falsch: „is“ im deutschen Satz bleibt (englisches Wort wiegt mehr als „ist“ mit fehlendem „t“; bewusst so gelassen, Vorgabe Martin.  Gelernt wird es über das Korrektur-Paar (E11) und das Wort-davor-Paar; beides nicht im Nachbau) | unbekannter Name „Xinner“ → „Inner“, bis er zurückgenommen ist.
+- **Größter Hebel sind die Häufigkeiten:** mit eigenen Punkten nur aus dem zeitungslastigen Wörterbuch 29 von 42 (schlechter als das Punkte-Modell: „danek“ → „dank“, „kanst“ → „Kant“).  Gute eigene Zählung und ein Wörterbuch aus Alltagssprache sind Voraussetzung.
+
+**Vereinfachungen** (Grenzen der Aussage):
+- Eigene Punkte simuliert: 20.000 Wörter, 85 % deutsch, 15 % englisch, verteilt nach Untertitel-Häufigkeit.
+- Wörterbücher: eingebaute `main_de`, `main_en-US`; Anteil aus f so, dass die Summe 1 ist und das häufigste Wort 3,5 % (DE) bzw. 5 % (EN) hat → Stufe ≈ 1,075.
+- Kandidaten = alle Wörterbuch-Wörter im erlaubten Abstand, nicht die Vorschlagsliste des Originals.  Punkte-Modell: „Original korrigiert jedes unbekannte Wort, kein gültiges“ (Annahme).
+- Fingerpunkt: Tastenmitte; bei Fehler auf der Nachbartaste 0,25 Tasten hinter der Grenze.  QWERTZ-Raster ohne echte Tastenmaße.
+- Ohne Wort davor, ohne gelernte Fehler-Tabelle, ohne Lernen nach Sicherheit.
+- Die Startwerte wurden an denselben 62 selbst gewählten Fällen geprüft, an denen sie eingestellt wurden → Hinweis, kein Beleg für den Alltag.
+
+## Offen
+
+- Groß-/Klein-Variante als Kandidat („leben“ → „Leben“) kostet 0 Tippfehler-Schritte; es entscheidet allein die Häufigkeit (ab Faktor X = 11 f-Stufen).  Eigenes DE-Wörterbuch: 1.987 klein geschriebene Wörter mit so viel häufigerer Groß-Variante („frage“/„Frage“ 169/189, „leben“/„Leben“ 186/202), eingebautes DE: 8.  Wirkt nur, wenn das Original die Variante vorschlägt (auf dem Gerät unverifiziert) und eigene Punkte fehlen.  Vorschlag: eigene Quote „Großschreibung fehlt“.
+- E10 (Lernen nach Sicherheit) ist im Plan keinem Schritt zugeordnet.
+- Ungarisch: die 160 gleichauf liegenden häufigsten Wörter („a“, „és“, „is“) bekommen alle ≈ 0,1 % (Rang 80), echte Anteile liegen höher.  Folge: Ungarisch eher unterschätzt (sicherere Richtung).
+- Mit Schritt 1 (nur Startquoten, ohne Glockenkurve) bleibt „wortlämhe“ stehen: „Wortlänge“ hat im eingebauten DE f 44 (Anteil ≈ 3 · 10⁻⁷), 2 Tippfehler auf Startquote reichen nicht über U.  Erwartung: Schritt 2 (Fingerpunkt) hebt die Quote; nicht nachgerechnet.
+- Zeitbedarf je Tastendruck auf dem Gerät: im Entscheidungs-Protokoll („Rechenzeit“), noch nicht gemessen.
+- Weitere offene Punkte → Plan, Abschnitt „Offen / unverifiziert“.

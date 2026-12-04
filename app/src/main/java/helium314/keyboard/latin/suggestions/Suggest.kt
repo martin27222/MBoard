@@ -31,6 +31,7 @@ import helium314.keyboard.latin.utils.BackgroundGatheringCache
 import helium314.keyboard.latin.utils.TextAtCursor
 import helium314.keyboard.latin.utils.WordData
 import helium314.keyboard.latin.utils.useBackgroundGathering
+import io.github.martin27222.mboard.MBoardBridge // MBOARD
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -115,7 +116,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         val firstOccurrenceOfTypedWordInSuggestions = SuggestedWordInfo.removeDupsAndTypedWord(capitalizedTypedWord, suggestionsContainer)
         makeFirstTwoSuggestionsNonEmoji(suggestionsContainer)
 
-        val (allowsToBeAutoCorrected, hasAutoCorrection) = shouldBeAutoCorrected(
+        val (allowsToBeAutoCorrected, originalHasAutoCorrection) = shouldBeAutoCorrected( // MBOARD: Ergebnis umbenannt, Entscheidung faellt unten
             trailingSingleQuotesCount,
             capitalizedTypedWord,
             suggestionsContainer.firstOrNull(),
@@ -132,6 +133,9 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             firstOccurrenceOfTypedWordInSuggestions,
             typedWordFirstOccurrenceWordInfo
         )
+        // MBOARD: Bewertungsschicht entscheidet ueber die Autokorrektur (README_MBOARD_CORE.md, Anschlussstelle 1)
+        val hasAutoCorrection = MBoardBridge.decideAutoCorrection(allowsToBeAutoCorrected, originalHasAutoCorrection, typedWordString,
+            trailingSingleQuotesCount, suggestionsContainer, wordComposer, isCorrectionEnabled, mDictionaryFacilitator, ngramContext, keyboard)
         val typedWordInfo = SuggestedWordInfo(typedWordString, "", SuggestedWordInfo.MAX_SCORE,
             SuggestedWordInfo.KIND_TYPED, typedWordFirstOccurrenceWordInfo?.sourceDict ?: Dictionary.DICTIONARY_USER_TYPED,
             SuggestedWordInfo.NOT_AN_INDEX , SuggestedWordInfo.NOT_A_CONFIDENCE)

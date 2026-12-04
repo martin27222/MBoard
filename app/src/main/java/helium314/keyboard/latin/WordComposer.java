@@ -14,6 +14,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
 import helium314.keyboard.latin.common.ComposedData;
 import helium314.keyboard.latin.common.CoordinateUtils;
 import helium314.keyboard.latin.common.InputPointers;
+import io.github.martin27222.mboard.MBoardBridge; // MBOARD
 import helium314.keyboard.latin.common.StringUtils;
 import helium314.keyboard.latin.define.DebugFlags;
 import helium314.keyboard.latin.define.DecoderSpecificConstants;
@@ -208,7 +209,9 @@ public final class WordComposer {
                 // (See {@link #setBatchInputWord}).
                 if (!mIsBatchMode) {
                     // TODO: Set correct pointer id and time
-                    mInputPointers.addPointerAt(newIndex, keyX, keyY, 0, 0);
+                    // MBOARD: Fingerpunkt um gelernten Finger-Versatz zurueckschieben (Anschlussstelle 11)
+                    final int[] mboardPoint = MBoardBridge.correctedTouchPoint(newIndex, mTypedWordCache, primaryCode, keyX, keyY);
+                    mInputPointers.addPointerAt(newIndex, mboardPoint[0], mboardPoint[1], 0, 0);
                 }
             }
             if (0 == newIndex) {

@@ -20,6 +20,7 @@ import helium314.keyboard.latin.suggestions.SuggestionResults;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -132,6 +133,14 @@ public interface DictionaryFacilitator {
             InputStyle inputStyle);
 
     boolean isValidSpellingWord(final String word);
+
+    // MBOARD: Sprach-Vektor und Wahrscheinlichkeitsmodell brauchen die geladenen Sprachen und Sprache + Haeufigkeit je Wort (Anschlussstelle 10)
+    /** locales of all loaded dictionary groups */
+    @NonNull List<Locale> mboardLocales();
+
+    /** frequency (0..255) of the word per locale whose main dictionary contains it */
+    @NonNull Map<Locale, Integer> mboardMainDictionaryFrequencies(final String word);
+    // MBOARD Ende
 
     boolean isValidSuggestionWord(final String word);
 

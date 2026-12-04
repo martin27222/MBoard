@@ -1,2 +1,3 @@
 include ':app'
+include ':mboard-core' // MBOARD: reine Entscheidungslogik (README_MBOARD_CORE.md)
 include ':tools:make-emoji-keys'

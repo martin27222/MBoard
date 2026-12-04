@@ -581,6 +581,18 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     override fun isValidSpellingWord(word: String): Boolean =
         dictionaryGroups.any { isValidWord(word, DictionaryFacilitator.ALL_DICTIONARY_TYPES, it) }
 
+    // MBOARD: Sprach-Vektor, Haeufigkeit (Anschlussstelle 10); nur Hauptwoerterbuch, weil Verlauf/Kontakte keine Sprache belegen.
+    // WHY nur getFrequency statt isValidWord + getFrequency: "steht drin" ist dort getFrequency != NOT_A_PROBABILITY (BinaryDictionary.isInDictionary),
+    // Sperrliste wie in isValidWord; eine Abfrage je Woerterbuch statt zwei (laeuft je Tastendruck).
+    override fun mboardLocales(): List<Locale> = dictionaryGroups.map { it.locale }
+
+    override fun mboardMainDictionaryFrequencies(word: String): Map<Locale, Int> =
+        if (word.isEmpty()) emptyMap()
+        else dictionaryGroups.filter { !it.isBlacklisted(word) }.mapNotNull { group ->
+            group.getDict(Dictionary.TYPE_MAIN)?.getFrequency(word)?.takeIf { it != Dictionary.NOT_A_PROBABILITY }?.let { group.locale to it }
+        }.toMap()
+    // MBOARD Ende
+
     // this is unused, so leave it for now (redirecting to isValidWord seems to defeat the purpose...)
     override fun isValidSuggestionWord(word: String): Boolean {
         return isValidWord(word, DictionaryFacilitator.ALL_DICTIONARY_TYPES, dictionaryGroups[0])

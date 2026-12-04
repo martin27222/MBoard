@@ -1,0 +1,15 @@
+# AUTO-SYNC aus martin27222/mzCodingConstitution (ci/mz-rules.yml). Hier NICHT ändern, sondern dort per PR.
+# Prüft mechanische Constitution-Regeln (z.B. kein `!!`).  Lokal: python3 .github/mz_rules_check.py
+name: MZ Rules
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/mz_rules_check.py mboard-core app/src/main/java/io/github/martin27222

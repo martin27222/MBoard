@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MBoard: Texte der eigenen Einstellungen (Stufe 1 und 2).
+     WHY eigene Datei, nicht strings.xml: Originaldatei bleibt unverändert (README_UPSTREAM.md).
+     WHY donottranslate + nur Deutsch: einziger Nutzer; Dateiname nimmt die Texte aus der Übersetzungsprüfung. -->
+<resources>
+    <string name="mboard_title">Persönliche Autokorrektur</string>
+    <string name="mboard_main_entry_summary">Kürzel, gelernte Wörter, Sprache, Wortpaare, App-Ausnahmen</string>
+    <string name="mboard_loading">Daten werden geladen …</string>
+
+    <string name="mboard_category_blocks">Bausteine</string>
+    <string name="mboard_category_data">Daten</string>
+    <string name="mboard_category_numbers">Zahlen</string>
+    <string name="mboard_category_stats">Messung</string>
+
+    <string name="mboard_shortcuts_enabled">Kürzel</string>
+    <string name="mboard_shortcuts_enabled_summary">Exakt getipptes Kürzel wird am Wortende immer durch den Zieltext ersetzt</string>
+    <string name="mboard_learning_enabled">Wörter lernen</string>
+    <string name="mboard_learning_enabled_summary">Getippte Wörter bekommen Punkte, die mit der Zeit verblassen</string>
+    <string name="mboard_scoring_enabled">Gelernte Wörter anwenden</string>
+    <string name="mboard_scoring_enabled_summary">Wörter mit genug Punkten werden nicht wegkorrigiert und dienen als Korrekturziel</string>
+    <string name="mboard_language_enabled">Sprache des Satzes beachten</string>
+    <string name="mboard_language_enabled_summary">Die letzten Wörter bestimmen den Anteil je Sprache. Wörter der Satzsprache wiegen voll, andere weniger; ein Wort der anderen Sprache bleibt eher stehen. Gelernte Punkte merken sich die Sprache des Satzes und zählen in anderen Sprachen weniger. Braucht mehrere Sprachen im Tastatur-Layout (Zusatzsprachen).</string>
+    <string name="mboard_typos_enabled">Tippfehler lernen</string>
+    <string name="mboard_typos_enabled_summary">Merkt aus Korrekturen, welche Buchstaben verwechselt, ausgelassen, zu viel getippt oder vertauscht werden. Häufige eigene Tippfehler werden dann eher korrigiert. Speichert nur Buchstaben, keine Wörter.</string>
+    <string name="mboard_touch_enabled">Tipp-Ort berücksichtigen</string>
+    <string name="mboard_touch_enabled_summary">Nutzt, wo der Finger je Buchstabe aufkam. Lag der Finger nah an der Taste des gemeinten Buchstabens, zählt der Tippfehler weniger; weit weg zählt er mehr. Beispiel „m“ getippt, „n“ gemeint: Finger an der Grenze zu „n“ = Faktor 0,5 statt 0,25. Die Fingerpunkte werden nicht gespeichert.</string>
+    <string name="mboard_pairs_enabled">Wortpaare</string>
+    <string name="mboard_pairs_enabled_summary">Merkt, welches Wort auf welches folgt, und bevorzugt häufige Nachfolger als Korrekturziel. Speichert Folgen aus 2 Wörtern in der Datenbank.</string>
+    <string name="mboard_capitalize_sentence_start">Satzanfang groß</string>
+    <string name="mboard_capitalize_sentence_start_summary">Erstes Wort nach . ! ?, neuer Zeile und am Feldanfang wird beim Wortende großgeschrieben; die Umschalttaste bleibt unberührt. Nicht nach .. oder …, Zahl mit Punkt (3.), Abkürzungen (z. B., bzw.). Braucht Autokorrektur an.</string>
+    <string name="mboard_learn_sentence_start">Satzanfang lernen</string>
+    <string name="mboard_learn_sentence_start_summary">Aus: das erste Wort eines Satzes bekommt keine Punkte, weil unklar ist, ob die Großschreibung Absicht ist. Zurücknehmen einer Korrektur zählt immer.</string>
+    <string name="mboard_revert_older_enabled">Ältere Autokorrektur zurückholen</string>
+    <string name="mboard_revert_older_enabled_summary">Wird bis an ein korrigiertes Wort zurückgelöscht (samt Leerzeichen dahinter), kommt das ursprünglich Getippte zurück, wie direkt nach der Korrektur. Braucht die Einstellung „Rücktaste macht Autokorrektur rückgängig“.</string>
+    <string name="mboard_revert_older_words">Reichweite beim Zurückholen (Wörter)</string>
+    <string name="mboard_revert_older_words_summary">3 = das korrigierte Wort darf höchstens das drittletzte sein. Ganze Zahl von 1 bis 20.</string>
+
+    <string name="mboard_shortcuts">Kürzel bearbeiten</string>
+    <string name="mboard_words">Gelernte Wörter</string>
+    <string name="mboard_pairs">Gelernte Wortpaare</string>
+    <string name="mboard_typos">Gelernte Tippfehler</string>
+    <string name="mboard_pairs_summary">%d Einträge. Löschen zusammen mit den gelernten Wörtern.</string>
+    <string name="mboard_app_rules">Ausnahmen je App</string>
+    <string name="mboard_count">%d Einträge</string>
+
+    <string name="mboard_unlearn_reach_words">Punkt-Rücknahme beim Löschen (Wörter)</string>
+    <string name="mboard_unlearn_reach_words_summary">So viele zuletzt übernommene Wörter verlieren ihren Punkt wieder, wenn sie gelöscht oder geändert werden. Ganze Zahl von 1 bis 100.</string>
+    <string name="mboard_points_typed">Punkte: Wort getippt und stehen gelassen</string>
+    <string name="mboard_points_reverted">Punkte: Autokorrektur zurückgenommen</string>
+    <string name="mboard_points_picked">Punkte: Vorschlag angetippt</string>
+    <string name="mboard_half_life_days">Halbwertszeit in Tagen</string>
+    <string name="mboard_half_life_days_summary">Nach dieser Zeit ist ein Score halbiert</string>
+    <string name="mboard_protect_threshold">Schutz vor Wegkorrigieren ab Score (Punkte-Modell)</string>
+    <string name="mboard_candidate_min_score">Eigenes Wort als Korrekturziel ab Score (Punkte-Modell)</string>
+    <string name="mboard_delete_threshold">Wort löschen unter Score</string>
+    <string name="mboard_distance_factor">Gewicht je Tippfehler (Punkte-Modell)</string>
+    <string name="mboard_distance_factor_summary">Gilt für einen Tippfehler, der noch nie bestätigt wurde. Kleiner = ähnlichere Wörter gewinnen deutlicher gegen häufig genutzte</string>
+    <string name="mboard_typo_strength">Tippfehler: Lern-Stärke (Punkte-Modell)</string>
+    <string name="mboard_typo_strength_summary">Wie schnell ein bestätigter Tippfehler billiger wird. Beispiel „m statt n“ bei Gewicht 0,25 und Stärke 0,2: nie bestätigt = 0,25, nach 5 Korrekturen an gleicher Stelle = 0,63. Höher = lernt schneller, aber auch falsche Korrekturen wirken stärker. 0 = jeder Tippfehler kostet gleich</string>
+    <string name="mboard_finger_enabled">Finger-Versatz ausgleichen</string>
+    <string name="mboard_finger_enabled_summary">Lernt, wo der Finger je Taste im Mittel neben der Tastenmitte aufkommt (je Taste davor, Hoch- und Querformat getrennt), und schiebt jeden Fingerpunkt um diesen Versatz zurück, bevor Tastatur und Tipp-Ort-Faktor ihn sehen. Der angezeigte Buchstabe ändert sich nie. Gelernt wird nur aus bestätigten Wörtern, auch wenn ausgeschaltet. Beispiel: „n“ nach „a“ landet im Mittel 0,35 Tasten zu weit rechts → Punkt wird 0,35 Tasten nach links geschoben.</string>
+    <string name="mboard_finger_half_taps">Finger-Versatz: Tipps bis halbe Wirkung</string>
+    <string name="mboard_finger_half_taps_summary">K in w = n ÷ (n + K). Nach K Tipps wird der gemessene Versatz zur Hälfte genutzt, danach mehr; unruhige Stellen (große Streuung) brauchen mehr Tipps. Beispiel K = 30: 10 Tipps → 25 %, 30 → 50 %, 100 → 77 %. 0 = sofort ganz.</string>
+    <string name="mboard_finger_max_shift">Finger-Versatz: größte Verschiebung</string>
+    <string name="mboard_finger_max_shift_summary">In Tasten. Sicherheitsnetz gegen falsch Gelerntes. Beispiel 0,5: gemessen 0,8 Tasten → nur 0,5 verschoben.</string>
+    <string name="mboard_finger_radius">Finger-Versatz: Umkreis der Taste davor</string>
+    <string name="mboard_finger_radius_summary">In Tasten. Stufe 2 fasst die Taste davor mit ihren Nachbarn bis zu diesem Abstand zusammen. Beispiel 1,2: „n nach a“ nutzt auch „n nach s/q/w/y“ (schräge Nachbarn liegen 1,12 entfernt).</string>
+    <string name="mboard_finger_max_taps">Finger-Versatz: Tipps je Taste bis zum Verblassen</string>
+    <string name="mboard_finger_max_taps_summary">Darüber verlieren alte Tipps einer Taste anteilig Gewicht, damit eine neue Haltung gelernt wird. Beispiel 2000: bei 2100 Tipps zählen alle × 0,95.</string>
+    <string name="mboard_fingers">Gelernter Finger-Versatz</string>
+    <string name="mboard_fingers_summary">Hochformat %1$d Tipps, Querformat %2$d Tipps</string>
+    <string name="mboard_fingers_portrait">Hochformat</string>
+    <string name="mboard_fingers_landscape">Querformat</string>
+    <string name="mboard_fingers_empty">Noch keine Tipps gelernt. Gelernt wird aus Wörtern, die im Wörterbuch stehen oder bestätigt korrigiert wurden.</string>
+    <string name="mboard_fingers_no_layout">Tastatur seit dem Start nicht benutzt: „wirkt“ ohne Stufe 2 (Nachbarn der Taste davor). Einmal tippen, dann neu öffnen.</string>
+    <string name="mboard_fingers_delete">Löschen</string>
+    <string name="mboard_fingers_delete_confirm">Gelernten Finger-Versatz löschen (Hoch- und Querformat)?
+
+Sinnvoll nach Wechsel von Handy, Hülle oder Tastaturgröße.</string>
+    <string name="mboard_touch_max_steps">Tipp-Ort: größter gewerteter Abstand (Punkte-Modell)</string>
+    <string name="mboard_touch_max_steps_summary">In Tastenbreiten. Liegt die gemeinte Taste weiter vom Fingerpunkt weg, zählt der Fehler nicht noch mehr. Beispiel 2: „m statt q“ zählt wie 2 Tippfehler (0,0625 bei Gewicht 0,25)</string>
+    <string name="mboard_letters_per_typo">Tippfehler: Buchstaben je erlaubtem Fehler</string>
+    <string name="mboard_letters_per_typo_summary">Lange Wörter dürfen mehr Tippfehler haben. Beispiel 3: bis 5 Buchstaben 1 Fehler, 6–8: 2, 9–11: 3, ab 12: 4. Ob korrigiert wird, entscheidet das Gewicht. Ganze Zahl.</string>
+    <string name="mboard_own_correction_min_weight">Mindestgewicht für eigenes Korrekturziel (Punkte-Modell)</string>
+    <string name="mboard_own_correction_min_weight_summary">Gewicht: siehe „Wortpaare: Bonus“. Höher = seltener eigene Korrektur</string>
+    <string name="mboard_original_correction_min_weight">Mindestgewicht für Korrektur des Originals (Punkte-Modell)</string>
+    <string name="mboard_original_correction_min_weight_summary">Will die Tastatur korrigieren, braucht ihr Ziel mindestens dieses Gewicht, sonst bleibt das Getippte. 0,02 sperrt 3 Tippfehler auf weit entfernten Tasten (0,014), erlaubt 2 (0,055) und 3 auf Nachbartasten (0,11). Anlass: „Nachkorrektur“ → „Bach korrekt úr“ (0,0037). Höher = seltener Korrektur bei vielen Tippfehlern. 0 = aus</string>
+    <string name="mboard_scoring_model">Bewertungs-Modell</string>
+    <string name="mboard_scoring_model_summary">Wahrscheinlichkeit: Gewicht = Vertipp-Wahrscheinlichkeit × Häufigkeit (eigene Wörter und Wörterbuch auf einer Skala); korrigiert, wenn ein Kandidat mindestens 2-mal so viel wiegt wie das Getippte. Punkte: bisheriges Modell (Grundwert 1 + Score, × 0,25 je Tippfehler). Wirkt sofort; das Entscheidungs-Protokoll zeigt immer beide</string>
+    <string name="mboard_scoring_model_probability">Wahrscheinlichkeit</string>
+    <string name="mboard_scoring_model_points">Punkte</string>
+    <string name="mboard_score_scale">Score im Gewicht (Punkte-Modell)</string>
+    <string name="mboard_score_scale_summary">Wie stark oft genutzte eigene Wörter zählen. Linear: 79 Punkte zählen 79 – ein Lieblingswort mit 3 Tippfehlern schlägt dann ein Wörterbuch-Wort mit 1 („aondern“ → „oder“ statt „sondern“), schlimmer je länger gelernt wird. Wurzel (empfohlen): 79 zählen 8,9 – Häufigkeit wirkt, gleicht aber keine 2 Tippfehler mehr aus; eigene Wörter mit 2 Tippfehlern korrigieren ab ca. Score 50. Log: 79 zählen 6,3 – oft und selten fast gleich, eigene Wörter mit 2 Tippfehlern erst ab ca. Score 130; nur bei sehr großen Wortlisten mit vielen Fehlkorrekturen auf Lieblingswörter. Gilt auch für Wortpaare</string>
+    <string name="mboard_score_scale_linear">Linear</string>
+    <string name="mboard_score_scale_sqrt">Wurzel</string>
+    <string name="mboard_score_scale_log">Log</string>
+    <string name="mboard_language_window_words">Sprache: Anzahl letzter Wörter</string>
+    <string name="mboard_language_window_words_summary">So viele zuletzt übernommene Wörter bestimmen die Sprach-Anteile. Ganze Zahl von 1 bis 20.</string>
+    <string name="mboard_language_recency">Sprache: Gewicht je Wort weiter zurück</string>
+    <string name="mboard_language_recency_summary">0,7 = das vorletzte Wort zählt 70 % des letzten. 1 = alle gleich</string>
+    <string name="mboard_language_floor">Sprache: Mindestanteil Deutsch und Englisch</string>
+    <string name="mboard_language_floor_summary">Gilt beim Lernen und Anwenden. 0,08 = beide nie unter 8 %. Ein englisches Wort im rein deutschen Satz zählt dann 2 × 0,08 = 0,16 (im Punkte-Modell weniger als 1 Tippfehler = 0,25)</string>
+    <string name="mboard_language_weight">Sprache: Stärke</string>
+    <string name="mboard_language_weight_summary">Wie stark Wörter einer anderen Sprache abgewertet werden. Beispiel deutsches Wort im englischen Satz (passt zu 25 %): 1 = zählt 25 %, 2 = nur 6 %, 0,5 = 50 %, 0 = Sprache egal. Im Satz der eigenen Sprache zählt jedes Wort immer 100 %. Höher = weniger falsche Korrekturen in die andere Sprache, aber gemischte Sätze werden seltener korrigiert. Niedriger = umgekehrt</string>
+    <string name="mboard_original_suggestions_considered">Sprache: Vorschläge der Tastatur mitbewerten</string>
+    <string name="mboard_original_suggestions_considered_summary">So viele Wörterbuch-Vorschläge werden bei einer Korrektur verglichen: der erste und je Sprache der beste. Das Wort, das am besten zur Satzsprache passt, gewinnt. Beispiel englischer Satz: erster Vorschlag ungarisch, dritter englisch → der englische gewinnt, wenn er höchstens 1 Tippfehler mehr braucht. 1 = nur der erste Vorschlag. Ganze Zahl.</string>
+    <string name="mboard_pair_bonus">Wortpaare: Bonus je Paar-Punkt</string>
+    <string name="mboard_pair_bonus_summary">Gewicht = Tippfehler-Faktor × (Sprach-Faktor + Score × Profil-Faktor + Bonus × Paar-Score); Score und Paar-Score umgerechnet nach „Score im Gewicht“</string>
+    <string name="mboard_max_pairs">Wortpaare: Obergrenze</string>
+    <string name="mboard_max_pairs_summary">Beim Start der Tastatur werden die schwächsten Paare darüber gelöscht. Ganze Zahl.</string>
+    <string name="mboard_number_range">Erlaubt: %1$s bis %2$s</string>
+
+    <string name="mboard_stats_summary">%1$d Autokorrekturen, davon %2$d zurückgenommen (%3$s %%)</string>
+    <string name="mboard_stats_title">Zurückgenommene Autokorrekturen</string>
+    <string name="mboard_stats_reset">Zähler auf 0 setzen?</string>
+
+    <string name="mboard_shortcut_add">Kürzel hinzufügen</string>
+    <string name="mboard_shortcut_edit">Kürzel</string>
+    <string name="mboard_shortcut_key">Kürzel (Buchstabe, danach Buchstaben/Ziffern; am Ende 1 Zeichen wie . oder # möglich)</string>
+    <string name="mboard_shortcut_target">Zieltext (mehrzeilig möglich)</string>
+    <string name="mboard_shortcut_exists">Dieses Kürzel gibt es schon</string>
+
+    <string name="mboard_word_score">Score %1$s</string>
+    <string name="mboard_word_protected">geschützt noch %1$d Tage</string>
+    <string name="mboard_word_unprotected">nicht geschützt</string>
+    <string name="mboard_word_delete">„%1$s“ aus den gelernten Wörtern löschen?</string>
+    <string name="mboard_words_delete_all">Alle gelernten Wörter löschen</string>
+    <string name="mboard_words_delete_all_confirm">Alle %1$d gelernten Wörter und %2$d Wortpaare löschen?</string>
+    <string name="mboard_words_undo_hour">Gelerntes der letzten Stunde zurücknehmen</string>
+    <string name="mboard_words_undo_hour_confirm">Alle Score-Änderungen der letzten Stunde zurücknehmen?\n\nWörter, die nur in dieser Zeit gelernt wurden, verschwinden. Ältere Wörter bekommen ihren Stand von davor. Genauigkeit: 5 Minuten.</string>
+    <string name="mboard_words_undo_today">Gelerntes von heute zurücknehmen</string>
+    <string name="mboard_words_undo_today_confirm">Alle Score-Änderungen seit heute 0 Uhr zurücknehmen?\n\nWörter, die nur heute gelernt wurden, verschwinden. Ältere Wörter bekommen ihren Stand von gestern.</string>
+
+    <string name="mboard_app_add">App hinzufügen</string>
+    <string name="mboard_app_pick">App wählen</string>
+    <string name="mboard_app_rules_hint">Gilt für die ganze App; bei einem Browser für alle Websites darin.</string>
+    <string name="mboard_app_mode_normal">Normal (keine Ausnahme)</string>
+    <string name="mboard_app_mode_no_learn">Nicht lernen</string>
+    <string name="mboard_app_mode_no_correct">Nicht korrigieren</string>
+    <string name="mboard_app_mode_both">Nicht lernen und nicht korrigieren</string>
+
+    <string name="mboard_category_debug">Diagnose</string>
+    <string name="mboard_decision_log_enabled">Entscheidungs-Protokoll führen</string>
+    <string name="mboard_decision_log_enabled_summary">Merkt sich für die letzten Wörter (Anzahl unten), warum korrigiert wurde oder nicht (mit Gewichten, Sprach-Anteilen, Wort davor und Paar-Score). Nur im Arbeitsspeicher; nicht in Passwort-/Inkognito-Feldern und Apps mit „Nicht lernen“. Ausschalten löscht es.</string>
+    <string name="mboard_decision_log_words">Entscheidungs-Protokoll: Anzahl Wörter</string>
+    <string name="mboard_decision_log_words_summary">So viele zuletzt getippte Wörter bleiben im Protokoll. Mehr = ein Fehler steht noch drin, wenn er erst später gemeldet wird. Ganze Zahl.</string>
+    <string name="mboard_decision_log">Entscheidungs-Protokoll</string>
+    <string name="mboard_decision_log_copy">Alles kopieren</string>
+    <string name="mboard_decision_log_copied">Protokoll kopiert</string>
+    <string name="mboard_decision_log_entry_copied">Eintrag kopiert</string>
+    <string name="mboard_decision_log_hint">Lang drücken = Eintrag kopieren.  Alles kopieren: Menü oben rechts.</string>
+    <string name="mboard_decision_log_clear">Leeren</string>
+    <string name="mboard_decision_log_empty">Noch keine Einträge. Protokoll einschalten und tippen.</string>
+</resources>

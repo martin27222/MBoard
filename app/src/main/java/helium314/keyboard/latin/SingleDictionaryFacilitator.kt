@@ -117,6 +117,14 @@ class SingleDictionaryFacilitator(private val dict: Dictionary) : DictionaryFaci
 
     override fun isValidSuggestionWord(word: String) = isValidSpellingWord(word)
 
+    // MBOARD: Sprach-Vektor (Anschlussstelle 10)
+    override fun mboardLocales(): List<Locale> = listOf(mainLocale)
+
+    // WHY isValidWord zusaetzlich: dict ist hier nicht immer binaer; ohne bekannte Haeufigkeit gilt 0 (Sprache stimmt, Haeufigkeit unbekannt)
+    override fun mboardMainDictionaryFrequencies(word: String): Map<Locale, Int> =
+        if (dict.isValidWord(word)) mapOf(mainLocale to dict.getFrequency(word).coerceAtLeast(0)) else emptyMap()
+    // MBOARD Ende
+
     override fun removeWord(word: String) {}
 
     override fun clearUserHistoryDictionary(context: Context) {}

@@ -28,6 +28,7 @@ import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.latin.utils.previewDark
 import helium314.keyboard.settings.screens.gesturedata.END_DATE_EPOCH_MILLIS
 import helium314.keyboard.settings.screens.gesturedata.TWO_WEEKS_IN_MILLIS
+import io.github.martin27222.mboard.settings.MBoardMainEntry // MBOARD
 
 @Composable
 fun MainSettingsScreen(
@@ -54,6 +55,7 @@ fun MainSettingsScreen(
             Column(
                 Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
             ) {
+                MBoardMainEntry() // MBOARD: Eintrag "Persönliche Autokorrektur" (Anschlussstelle 8)
                 Preference(
                     name = stringResource(R.string.language_and_layouts_title),
                     description = enabledSubtypes.joinToString(", ") { it.displayName() },

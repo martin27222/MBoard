@@ -39,6 +39,8 @@ import helium314.keyboard.latin.CapsMode;
 import helium314.keyboard.latin.InputStyle;
 import helium314.keyboard.latin.common.CoordinateUtils;
 import helium314.keyboard.latin.dictionary.Dictionary;
+import io.github.martin27222.mboard.MBoardBridge; // MBOARD
+import io.github.martin27222.mboard.core.ShortcutHit; // MBOARD
 import helium314.keyboard.latin.DictionaryFacilitator;
 import helium314.keyboard.latin.LastComposedWord;
 import helium314.keyboard.latin.LatinIME;
@@ -160,6 +162,7 @@ public final class InputLogic {
      * @param settingsValues the current settings values
      */
     public void startInput(String combiningSpec, SettingsValues settingsValues) {
+        MBoardBridge.onStartInput(mLatinIME, mConnection); // MBOARD: Kern laden, Einstellungen uebernehmen (Anschlussstelle 2)
         mConnection.onStartInput();
         if (!mWordComposer.getTypedWord().isEmpty()) {
             // For messaging apps that offer send button, the IME does not get the opportunity
@@ -1143,6 +1146,20 @@ public final class InputLogic {
         }
         // isComposingWord() may have changed since we stored wasComposing
         if (mWordComposer.isComposingWord()) {
+            // MBOARD: Kuerzel wird vor jeder Autokorrektur fest ersetzt (Anschlussstelle 3)
+            final ShortcutHit mboardHit = isInlineEmojiSearchAction() ? null : MBoardBridge.shortcutExpansion(mWordComposer, codePoint);
+            if (mboardHit != null && mboardHit.getConsumesSeparator()) {
+                // Zeichen gehoert zum Kuerzel ("mz."): nur der Zieltext kommt ins Feld
+                commitChosenWord(settingsValues, mboardHit.getTarget(), null, LastComposedWord.COMMIT_TYPE_DECIDED_WORD,
+                        LastComposedWord.NOT_A_SEPARATOR);
+                inputTransaction.setRequiresUpdateSuggestions();
+                inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW);
+                return;
+            }
+            if (mboardHit != null) {
+                commitChosenWord(settingsValues, mboardHit.getTarget(), null, LastComposedWord.COMMIT_TYPE_DECIDED_WORD,
+                        shouldAvoidSendingCode ? LastComposedWord.NOT_A_SEPARATOR : StringUtils.newSingleCodePointString(codePoint));
+            } else // MBOARD Ende
             if (settingsValues.mAutoCorrectEnabled && ! isInlineEmojiSearchAction()) {
                 final String separator = shouldAvoidSendingCode ? LastComposedWord.NOT_A_SEPARATOR
                         : StringUtils.newSingleCodePointString(codePoint);
@@ -1305,6 +1322,9 @@ public final class InputLogic {
             inputTransaction.setRequiresUpdateSuggestions();
             return;
         }
+        // MBOARD: bis hinter eine aeltere Autokorrektur zurueckgeloescht -> ruecknehmbar wie die letzte (Anschlussstelle 9)
+        if (sv.mBackspaceRevertsAutocorrect && !mLastComposedWord.canRevertCommit())
+            mLastComposedWord = MBoardBridge.olderRevertibleCommit(mConnection, mLastComposedWord);
         if (mLastComposedWord.canRevertCommit() && sv.mBackspaceRevertsAutocorrect) {
             String lastComposedWord = mLastComposedWord.mTypedWord;
             revertCommit(inputTransaction);
@@ -1347,6 +1367,13 @@ public final class InputLogic {
             mConnection.setSelection(mConnection.getExpectedSelectionEnd(), mConnection.getExpectedSelectionEnd());
             mConnection.deleteTextBeforeCursor(numCharsDeleted);
             StatsUtils.onBackspaceSelectedText(numCharsDeleted);
+            // MBOARD: Auswahl bis ans Ende einer aelteren Autokorrektur geloescht -> Getipptes zurueckholen (Anschlussstelle 9)
+            final LastComposedWord mboardOlder = sv.mBackspaceRevertsAutocorrect
+                    ? MBoardBridge.olderRevertibleCommitAtWordEnd(mConnection) : null;
+            if (mboardOlder != null) {
+                mLastComposedWord = mboardOlder;
+                revertCommit(inputTransaction);
+            }
             restartSuggestionsAfterDelete(inputTransaction);
             return;
         }
@@ -1461,6 +1488,7 @@ public final class InputLogic {
     }
 
     void unlearnWord(String word, SettingsValues settingsValues, DictionaryFacilitator.UnlearnEvent event) {
+        MBoardBridge.onWordUnlearned(word); // MBOARD: Wort geloescht/geaendert -> Punkt zuruecknehmen (Anschlussstelle 6)
         NgramContext ngramContext = mConnection.getNgramContextFromNthPreviousWord(settingsValues.mSpacingAndPunctuations, 2);
         long timeStampInSeconds = TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis());
         mDictionaryFacilitator.unlearnFromUserHistory(word, ngramContext, timeStampInSeconds, event);
@@ -1889,6 +1917,9 @@ public final class InputLogic {
         final String committedWordString = committedWord.toString();
         final int cancelLength = committedWord.length();
         final String separatorString = mLastComposedWord.mSeparatorString;
+        // MBOARD: Autokorrektur von Hand zurueckgenommen -> lernen (Anschlussstelle 5)
+        MBoardBridge.onCommitReverted(originallyTypedWord.toString(), inputTransaction.getSettingsValues(),
+                mDictionaryFacilitator, mConnection.hasSlowInputConnection());
         // If our separator is a space, we won't actually commit it,
         // but set the space state to PHANTOM so that a space will be inserted
         // on the next keypress
@@ -2418,6 +2449,9 @@ public final class InputLogic {
         }
         // Add the word to the user history dictionary
         performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext);
+        // MBOARD: Wort uebernommen -> lernen (Anschlussstelle 4); muss vor mWordComposer.commitWord stehen (setzt Getipptes zurueck)
+        MBoardBridge.onWordCommitted(mWordComposer, chosenWord, commitType, settingsValues, mDictionaryFacilitator,
+                mConnection.hasSlowInputConnection(), ngramContext);
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;
             Log.d(TAG, "commitChosenWord() : " + runTimeMillis + " ms to run "
@@ -2429,6 +2463,7 @@ public final class InputLogic {
         // LastComposedWord#didCommitTypedWord by string equality of the remembered
         // strings.
         mLastComposedWord = mWordComposer.commitWord(commitType, chosenWord, separatorString, ngramContext);
+        MBoardBridge.onCommitFinished(mLastComposedWord, mConnection); // MBOARD: ruecknehmbare Uebernahme samt Textstelle merken (Anschlussstelle 9)
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;
             Log.d(TAG, "commitChosenWord() : " + runTimeMillis + " ms to run "
