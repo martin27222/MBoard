@@ -8,6 +8,8 @@ name: MBoard APK
 
 on:
   push:
+    # WHY: dict-de enthält nur Wörterbuch-Werkzeuge, keine App-Änderung → kein APK nötig.
+    branches-ignore: [dict-de]
   workflow_dispatch:
 
 permissions:
