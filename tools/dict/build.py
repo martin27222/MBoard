@@ -495,7 +495,7 @@ def main() -> None:
         "beispiele": examples,
     }
     json.dump(report, open(f"{OUT}/report.json", "w"), ensure_ascii=False, indent=1)
-    print(json.dumps({k: v for k, v in report.items() if k != "varianten"}, ensure_ascii=False, indent=1))
+    print(json.dumps(report, ensure_ascii=False, indent=1))  # WHY komplett: Log bleibt lesbar, falls Ergebnis-Push scheitert
 
 
 if __name__ == "__main__":
