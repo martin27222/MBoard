@@ -73,9 +73,9 @@ def _apostrophe_ok(w: str, lex: Lexicon) -> bool:
 
 
 def _hyphen_ok(w: str, lex: Lexicon, cfg: FilterConfig) -> bool:
-    """Home-Office, SIM-Karten: jeder Teil bekannt, Abkürzung oder Kompositum."""
-    return all(_known_any_case(p, lex.known) or (p.isupper() and len(p) <= cfg.max_abbrev)
-               or (len(p) > 1 and p[0].isupper() and is_compound(p, lex.known, cfg.min_part))
+    """Home-Office, SIM-Karten: jeder Teil bekannt, Abkürzung oder Kompositum.  Leerer Teil („Rock--Roll“) = nein."""
+    return all(p != "" and (_known_any_case(p, lex.known) or (p.isupper() and len(p) <= cfg.max_abbrev)
+               or (len(p) > 1 and p[0].isupper() and is_compound(p, lex.known, cfg.min_part)))
                for p in w.split("-"))
 
 

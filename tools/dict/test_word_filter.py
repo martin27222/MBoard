@@ -41,6 +41,7 @@ class WordFilterTest(unittest.TestCase):
         self.assertEqual(c("Holbrook"), "name_oder_unbekannt")
         self.assertEqual(c("Langner"), "name_oder_unbekannt")
         self.assertEqual(c("S"), "zu_kurz")
+        self.assertEqual(c("Home--Office"), "bindestrich_unbekannt")
 
     def test_typo_needs_ratio(self) -> None:
         self.assertNotEqual(c("muste", 10_000), "tippfehler")  # Nachbar nur 30× häufiger
