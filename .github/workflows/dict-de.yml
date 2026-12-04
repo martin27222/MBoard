@@ -2,9 +2,8 @@
 # WHY GitHub Actions: Quellen sind aus der Claude-Cloud nicht erreichbar.  WHY eigener Branch ohne App-Code: kein APK-Pre-Release.
 name: Dict DE
 
+# WHY nur manuell: Bau dauert ~1 h und ist nur nach Änderung der Quellen/Skripte nötig, nicht bei jedem Push.
 on:
-  push:
-    branches: [dict-de]
   workflow_dispatch:
 
 permissions:
