@@ -5,6 +5,11 @@ name: Dict DE
 # WHY nur manuell: Bau dauert ~1 h und ist nur nach Änderung der Quellen/Skripte nötig, nicht bei jedem Push.
 on:
   workflow_dispatch:
+    inputs:
+      diagnose:
+        description: 'Nur Diagnose: Liste unbekannter Wörter statt Wörterbuch'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -32,18 +37,26 @@ jobs:
         run: python tools/dict/download.py data
       - name: Bauen und vergleichen
         run: python tools/dict/build.py data out
+        env:
+          DIAGNOSE: ${{ inputs.diagnose && '1' || '0' }}
       - name: Bericht
         if: always()
         run: |
           free -g; df -h .
-          if [ -f out/report.json ]; then { echo '```json'; cat out/report.json | head -c 60000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
+          for f in out/report.json out/oov_report.json; do
+            if [ -f "$f" ]; then { echo '```json'; head -c 60000 "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
+          done
       - name: Prüfen (dicttool info)
+        if: ${{ !inputs.diagnose }}
         run: java -jar data/dicttool_aosp.jar info out/main_de_mboard.dict | head -20 || true
       - name: Ergebnis in Branch ablegen
         # WHY: Artefakt-Downloads sind aus der Claude-Cloud gesperrt, Git nicht.  Push mit GITHUB_TOKEN löst keinen neuen Lauf aus.
         run: |
           mkdir -p results
-          cp out/main_de_mboard.dict out/report.json results/
+          # WHY Schleife: Diagnose-Lauf erzeugt andere Dateien als der Bau
+          for f in main_de_mboard.dict report.json oov_top.tsv.gz oov_report.json; do
+            if [ -f "out/$f" ]; then cp "out/$f" results/; fi
+          done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add results

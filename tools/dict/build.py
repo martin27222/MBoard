@@ -38,6 +38,9 @@ N_BUCKETS = 16
 BODY_TARGET = int(BODY_LIMIT * 0.97)  # Zielgröße Wörterbuch-Körper.  WHY: Format v2 adressiert nur 3 Byte (< 16 MiB), Rest = Puffer
 BYTES_PER_PAIR_EST = 4     # Startschätzung je Paar (1 Flag + ≤3 Byte Abstand); ab 2. Versuch gemessen
 MAX_BUILD_ATTEMPTS = 5
+DIAGNOSE = os.environ.get("DIAGNOSE") == "1"  # 1 = nur Liste unbekannter Wörter ausgeben, kein Wörterbuch bauen
+DIAG_TOP = 300_000         # Diagnose: so viele häufigste unbekannte Wörter in die Liste
+DIAG_THRESHOLDS = [(mc, ml, hs) for mc in (3, 5, 10, 20, 30) for ml in (0, 2, 5) for hs in (False, True)]
 TMP = os.environ.get("RUNNER_TEMP", "/tmp") + "/pairs"
 V_OLD = 0
 
@@ -128,9 +131,9 @@ def read_vocab() -> tuple[list[str], dict[str, int], dict[str, list[str]]]:
     return words, {w: i for i, w in enumerate(words)}, old_next
 
 
-def find_new_words(sources: list, vocab: dict) -> tuple[list[str], dict[str, int]]:
-    """Durchlauf 1: Tokens je Quellart zählen; unbekannte Wörter (nicht am Satzanfang) zählen, häufige per Hunspell prüfen.
-    Neues Wort muss auch in Leipzig vorkommen.  WHY: reine Untertitel-Wörter sind oft Namen oder Vulgäres."""
+def count_oov(sources: list, vocab: dict) -> tuple[dict[str, Counter], dict[str, int]]:
+    """Durchlauf 1: Tokens je Quellart zählen + unbekannte Wörter (nicht am Satzanfang) je Quellart.
+    Einmal-Vorkommen werden alle 2 Mio. Zeilen verworfen (Speicher) → seltene Anzahlen leicht zu niedrig."""
     oov: dict[str, Counter] = {"leipzig": Counter(), "subtitles": Counter()}
     tokens = {"leipzig": 0, "subtitles": 0}
     for src in sources:
@@ -149,22 +152,74 @@ def find_new_words(sources: list, vocab: dict) -> tuple[list[str], dict[str, int
             if n % 2_000_000 == 0:
                 oov[src["kind"]] = o = Counter({k: v for k, v in o.items() if v > 1})  # WHY: Speicher
     log(f"tokens je Quellart {tokens}")
-    total = oov["leipzig"] + oov["subtitles"]
-    cands = [w for w, c in total.most_common(NEW_WORD_MAX_CHECK)
-             if c >= NEW_WORD_MIN_COUNT and oov["leipzig"][w] >= NEW_WORD_MIN_LEIPZIG
-             and (w[0].lower() + w[1:]) not in vocab]  # WHY: „Wunderbar" neben „wunderbar" = falsche Großschreibung
-    log(f"oov kandidaten {len(cands)}")
+    return oov, tokens
+
+
+def lower_known(w: str, vocab: dict) -> bool:
+    """WHY: „Wunderbar" neben „wunderbar" = falsche Großschreibung, kein neues Wort."""
+    return (w[0].lower() + w[1:]) in vocab
+
+
+def hunspell_ok(words: list[str]) -> set[str]:
+    """Wörter, die Hunspell de_DE kennt.  Langsam (spylls) → nur für begrenzte Kandidatenlisten."""
     from spylls.hunspell import Dictionary
     d = Dictionary.from_files(f"{DATA}/de_DE_frami")
-    new = []
+    ok = set()
     t0 = time.time()
-    for i, w in enumerate(cands):
+    for i, w in enumerate(words):
         if d.lookuper(w, capitalization=False, allow_nosuggest=False):
-            new.append(w)
+            ok.add(w)
         if i % 10000 == 0:
-            log(f"hunspell {i}/{len(cands)} neu={len(new)} {time.time() - t0:.0f}s")
+            log(f"hunspell {i}/{len(words)} ok={len(ok)} {time.time() - t0:.0f}s")
+    return ok
+
+
+def select_new_words(oov: dict[str, Counter], vocab: dict) -> list[str]:
+    """Neues Wort: ≥ NEW_WORD_MIN_COUNT, ≥ NEW_WORD_MIN_LEIPZIG in Leipzig, Hunspell kennt es.
+    WHY Leipzig-Pflicht: reine Untertitel-Wörter sind oft Namen oder Vulgäres."""
+    total = oov["leipzig"] + oov["subtitles"]
+    cands = [w for w, c in total.most_common(NEW_WORD_MAX_CHECK)
+             if c >= NEW_WORD_MIN_COUNT and oov["leipzig"][w] >= NEW_WORD_MIN_LEIPZIG and not lower_known(w, vocab)]
+    log(f"oov kandidaten {len(cands)}")
+    ok = hunspell_ok(cands)
+    new = [w for w in cands if w in ok]
     log(f"neue Wörter {len(new)}; Beispiele: {new[:40]}")
-    return new, tokens
+    return new
+
+
+def write_diagnosis(oov: dict[str, Counter], tokens: dict[str, int], vocab: dict) -> None:
+    """Diagnose statt Bau: welche unbekannten Wörter wie oft vorkommen und was eine Schwelle bringen würde.
+    Ausgabe: oov_top.tsv.gz (häufigste DIAG_TOP Wörter) + oov_report.json (Wirkung je Schwelle)."""
+    total = oov["leipzig"] + oov["subtitles"]
+    top = [(w, c) for w, c in total.most_common(DIAG_TOP)]
+    checked = [w for w, _ in top[:NEW_WORD_MAX_CHECK] if not lower_known(w, vocab)]
+    ok = hunspell_ok(checked)
+    checked_set = set(checked)
+    with gzip.open(f"{OUT}/oov_top.tsv.gz", "wt", encoding="utf-8") as f:
+        f.write("wort\tgesamt\tleipzig\tuntertitel\tkleinform_bekannt\thunspell\n")
+        for w, c in top:
+            hs = ("1" if w in ok else "0") if w in checked_set else "-"
+            f.write(f"{w}\t{c}\t{oov['leipzig'][w]}\t{oov['subtitles'][w]}\t{int(lower_known(w, vocab))}\t{hs}\n")
+
+    oov_tokens = {k: sum(v.values()) for k, v in oov.items()}
+
+    def effect(min_count: int, min_leipzig: int, need_hunspell: bool) -> dict:
+        sel = [w for w, c in top if c >= min_count and oov["leipzig"][w] >= min_leipzig and not lower_known(w, vocab)
+               and (not need_hunspell or w in ok)]
+        return {"min_gesamt": min_count, "min_leipzig": min_leipzig, "hunspell": need_hunspell, "woerter": len(sel),
+                "abgedeckt_%_aller_tokens": {k: round(100 * sum(oov[k][w] for w in sel) / max(tokens[k], 1), 3)
+                                             for k in tokens}}
+
+    report = {
+        "tokens_je_quellart": tokens,
+        "unbekannt_%_aller_tokens_ohne_satzanfang": {k: round(100 * oov_tokens[k] / max(tokens[k], 1), 2) for k in tokens},
+        "unbekannte_typen": {k: len(v) for k, v in oov.items()},
+        "liste": {"eintraege": len(top), "hunspell_geprueft": len(checked), "hunspell_ok": len(ok),
+                  "kleinste_anzahl_in_liste": top[-1][1] if top else 0},
+        "schwellen": [effect(mc, ml, hs) for mc, ml, hs in DIAG_THRESHOLDS],
+    }
+    json.dump(report, open(f"{OUT}/oov_report.json", "w"), ensure_ascii=False, indent=1)
+    log(f"diagnose fertig: {json.dumps(report, ensure_ascii=False)}")
 
 
 def count(sources: list, vocab: dict, V: int, weights: dict[str, int]):
@@ -353,7 +408,11 @@ def main() -> None:
     log(f"main_de: {V_OLD:,} Wörter, {len(old_next):,} mit Folgewörtern, "
         f"{sum(map(len, old_next.values())):,} Paare")
 
-    new_words, tokens = find_new_words(sources, vocab)
+    oov, tokens = count_oov(sources, vocab)
+    if DIAGNOSE:
+        write_diagnosis(oov, tokens, vocab)
+        return
+    new_words = select_new_words(oov, vocab)
     # Gewichtung: Leipzig und Untertitel tragen je etwa die Hälfte bei (ganzzahlig → Zählung bleibt exakt)
     weights = {"subtitles": 1, "leipzig": max(1, round(tokens["subtitles"] / max(tokens["leipzig"], 1)))}
     log(f"gewichte {weights}")
