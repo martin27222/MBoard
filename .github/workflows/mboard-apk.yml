@@ -2,14 +2,16 @@
 # WHY eigene Datei statt Upstream-Workflows ändern: Upstream-Dateien bleiben unverändert (README_UPSTREAM.md).
 # Signatur: mit Secrets MBOARD_KEYSTORE_BASE64, MBOARD_KEYSTORE_PASSWORD, MBOARD_KEY_ALIAS, MBOARD_KEY_PASSWORD
 # immer derselbe Schlüssel (Updates installierbar). Ohne Secrets: zufälliger Debug-Schlüssel je Lauf (nur zum Testen).
-# Release je Lauf (Quelle für Obtainium): main → Release, andere Branches → Pre-Release.
+# Release je Lauf (Quelle für Obtainium): main → Release, manueller Lauf auf anderem Branch → Pre-Release.
 # „Neueste“ (latest) = immer das main-Release mit der höchsten Laufnummer (= höchster versionCode).
 name: MBoard APK
 
+# WHY nur main: PRs werden sofort gemergt, Branch-APKs waren Doppelbau.  Test-APK eines Branches bei Bedarf per Knopf (Pre-Release).
+# WHY paths-ignore: reine Doku-Änderung ändert die App nicht.
 on:
   push:
-    # WHY: dict-de enthält nur Wörterbuch-Werkzeuge, keine App-Änderung → kein APK nötig.
-    branches-ignore: [dict-de]
+    branches: [main]
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 permissions:
@@ -24,6 +26,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # WHY: neuerer Push enthält den älteren Stand → älteren Bau abbrechen spart Minuten.
+    concurrency:
+      group: mboard-build-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
       - uses: actions/checkout@v4
