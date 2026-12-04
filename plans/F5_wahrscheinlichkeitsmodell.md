@@ -60,7 +60,8 @@ Tests im Kern, Wahrscheinlichkeitsmodell mit Startwerten:
 | neues Wort, 2-mal getippt, kein häufiges Wort in der Nähe | bleibt |
 | gültiges „Haus“, eigenes „Hans“ mit wenigen Punkten | bleibt |
 | Gerätefälle 2026-12-04 (`DeviceCasesTest`): vertippe (eigenes „vertippen“, „Vertipper“) | bleibt (Wortfamilie) |
-| mussnich | muss nicht (eigene Wort-Trennung, Vorgabe Martin 2026-12-04) |
+| mussnich | muss nicht (eigene Wort-Trennung, Vorgabe Martin 2026-12-04; nur wenn das Paar „muss nicht“ schon getippt wurde) |
+| Tastaturlayout (in keinem Wörterbuch, Teile bekannt) | bleibt |
 | leben (Leben 3-mal häufiger) | bleibt |
 | bearbwiren, Finger auf den Tastengrenzen | bearbeiten |
 | warw, Wort davor „richtig“ | war; nach 3 eigenen Paaren „richtig wäre“: wäre (Erwartung Martin: wäre) |
