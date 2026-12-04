@@ -168,6 +168,28 @@ class DeviceCasesTest {
         assertEquals(listOf<Edit>(Edit.Transcribed("ue", 'ü', 'f')), Typos.align("fuer", "für", transcriptions = true) { 1.0 }.edits)
     }
 
+    @Test fun transcriptionReadsTheKeyThatLearningWrites() {
+        // Gelernt wird ohne Umschreibung (2 Schritte); einer davon muss der Schlüssel sein, den das Wahrscheinlichkeitsmodell liest
+        listOf("grossen" to "großen", "maedchen" to "Mädchen", "schoener" to "schöner", "fuehren" to "führen").forEach { (typed, meant) ->
+            val read: Edit = Typos.align(typed, meant, transcriptions = true) { 1.0 }.edits.single()
+            val written: List<Edit> = Typos.learnable(typed, meant, config)
+            assertTrue(read.contextKey in written.map { it.contextKey }, "$typed: ${read.contextKey} not in ${written.map { it.contextKey }}")
+        }
+    }
+
+    @Test fun learnedTranscriptionRaisesItsRate() {
+        // 5-mal "maedchen" -> "Mädchen" von Hand korrigiert: "ae statt ä" wird wahrscheinlicher als die Startquote
+        val core: MBoardCore = deviceCore(emptyMap())
+        fun rate(): Double {
+            val report: DecisionReport = Scoring.explain(input("maedchen", suggestions = listOf("Mädchen")), core.scoringData(language), config, isIntendedRetype = false)
+            val details: ModelDetails = report.details
+            return if (details is ModelDetails.Probability) details.details.candidates.single().typo.factor else error("not the probability model")
+        }
+        val before: Double = rate()
+        core.typos.add(Typos.learnable("maedchen", "Mädchen", config), 5.0, 0L, config.halfLifeDays)
+        assertTrue(rate() > 2 * before, "before $before, after ${rate()}")
+    }
+
     @Test fun familyMeansSameStemWithShortEndings() {
         assertTrue(WordForms.sameFamily("vertippe", "Vertipper", minStem = 4, maxEnding = 2))
         assertTrue(WordForms.sameFamily("vertippe", "vertippt", minStem = 4, maxEnding = 2))

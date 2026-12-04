@@ -49,10 +49,12 @@ sealed interface Edit {
      * Umlaut oder ß ohne eigene Taste umschrieben ([typed] "ss" statt [meant] "ß", "ae" statt "ä"); nur im Wahrscheinlichkeitsmodell.
      * WHY ein Schritt: "grossen" statt "großen" ist eine übliche Ersatzschreibung, kein doppelter Tippfehler ("s statt ß" + "s zu viel");
      *     als 2 Schritte gewann der gelernte Tippfehler "hrossen" (Gerät 2026-12-04).
-     * WHY Schlüssel von "Buchstabe statt Buchstabe" ("r:sß"): derselbe Fehler (ß nicht getippt); gelernt wird er über [Typos.learnable] ohnehin so.
+     * WHY Schlüssel von "Buchstabe statt Buchstabe" mit dem LETZTEN getippten Buchstaben ("r:sß", "r:eä"): unter genau diesem Schlüssel lernt
+     *     [Typos.learnable] die Umschreibung (2 Schritte: erster Buchstabe zu viel, zweiter statt Umlaut); mit dem ersten ("r:aä") würde bei
+     *     ae/oe/ue nie eine gelernte Quote gelesen.  Test: transcriptionReadsTheKeyThatLearningWrites.
      */
     data class Transcribed(val typed: String, val meant: Char, override val before: Char) : Edit {
-        override val key: String get() = "r:${typed.first()}$meant"
+        override val key: String get() = "r:${typed.last()}$meant"
         override val label: String get() = "$typed statt $meant"
     }
 
