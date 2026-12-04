@@ -131,6 +131,15 @@ Jeder Tool-Call schickt gesamten Kontext erneut + Output-Tokens 5× teurer.  Gel
 **Format**: `Category: SubCategory: What was done`
 **Process**: README*.md aktualisieren, falls nötig (s. Dokumentation) → `git add <geänderte Dateien>` + `git commit -m "..."`.  WHY: `git add .` nimmt unbeabsichtigte Dateien mit.
 **Neues Repo**: erster Push immer `main` (GitHub macht den zuerst gepushten Branch zum Standard-Branch).  Vor dem ersten PR prüfen: Standard-Branch = `main`, sonst User melden.
-**PR**: sofort mergen, ohne auf CI/Bau zu warten.  WHY: der Hauptzweig baut nach dem Merge ohnehin; Warten verdoppelt die Bauzeit.  Bau danach rot → sofort beheben (Folge-PR).
+**Neues Repo, Checkliste** (jedes Repo kann öffentlich werden, s. Privacy):
+- Commit-E-Mail = GitHub-noreply (`<id>+<login>@users.noreply.github.com`), nie privat.  WHY: Autor-Metadaten bleiben in der Historie.
+- Beispieldaten erfunden (`max@example.org`, Fantasienamen); keine echten Namen/Texte in Code, Tests, Doku, Commit-/PR-Texten.
+- Secrets nur als Repo-Secrets; `.gitignore` für Schlüssel/Keystores/`.env`.
+- Ruleset `main` (Active, Default branch): Force-Push + Löschen verbieten; keine Pflicht-Checks (s. PR).
+- Fremddaten/-code: Lizenz prüfen, Quelle nennen (z.B. CC BY).
+- Nutzer-README in `.github/README.md` (GitHub zeigt sie vor `README.md`; diese bleibt Entwickler-Doku).
+- Vor Veröffentlichung: Historie + PR-Texte prüfen.  PR-Verweise (`refs/pull/*`) sind nicht löschbar → bereinigen = Repo löschen und neu anlegen.
+**PR**: sofort mergen, ohne auf CI zu warten.  WHY: Prüf-Workflows laufen nach dem Merge auf dem Hauptzweig ohnehin; Warten verdoppelt die Wartezeit.  Danach rot → sofort beheben (Folge-PR).
+**CI sparsam** (auch öffentlich): Bau/Release nur bei Push auf `main`, nicht bei reiner Doku (`paths-ignore: '**.md'`); neuerer Push bricht älteren Lauf ab (`concurrency: cancel-in-progress`); lange/seltene Jobs (Datenbau) nur `workflow_dispatch`; Branch-Bau nur auf Anfrage; nutzlose Workflows deaktivieren.  WHY: Minuten privater Repos begrenzt (GitHub Free 2000/Monat); saubere Release-Liste.
 
-**Version**: 4.9 | **Last Amended**: 2026-12-01
+**Version**: 4.11 | **Last Amended**: 2026-12-04
