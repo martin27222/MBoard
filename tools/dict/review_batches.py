@@ -9,6 +9,8 @@ import sys
 from languages import from_env
 
 MIN_COUNT = 10        # WHY wie DE: darunter selten genug, dass ein Fehler kaum auffällt
+MIN_COUNT_UPPER = 20  # Großgeschriebenes (→ Opus).  WHY: EN 10–19 Treffer = 32.000 meist seltene Nachnamen; Ablehnung ist
+                      # dort fast immer richtig, Opus-Prüfung kostet ~1,2 Mio. Tokens
 MIN_LEIPZIG = 2       # wie build.py NEW_WORD_MIN_LEIPZIG: nur Wörter, die überhaupt aufgenommen werden könnten
 BATCH_SIZE = 5_000    # WHY: ~190.000 Tokens je Paket (DE gemessen) passt in einen Subagenten
 
@@ -38,7 +40,7 @@ def write_batches(rows: list, out_dir: str, prefix: str) -> int:
 def main() -> None:
     lang = from_env()
     rows = grey_zone(sys.argv[1], lang.grey_reasons)
-    upper = [r for r in rows if r[0][0].isupper()]
+    upper = [r for r in rows if r[0][0].isupper() and r[1] >= MIN_COUNT_UPPER]
     lower = [r for r in rows if not r[0][0].isupper()]
     print(f"grauzone {len(rows):,}: gross {len(upper):,} → Pakete opus_*, klein {len(lower):,} → Pakete sonnet_*")
     print(f"opus {write_batches(upper, sys.argv[2], 'opus')} Pakete, sonnet {write_batches(lower, sys.argv[2], 'sonnet')} Pakete")
