@@ -26,6 +26,7 @@ class DeviceCasesTest {
             "Weiterschauen" to 2,
             // bearbeiten 9,0e-6
             "bearbeiten" to 96, "Bearbeiten" to 96,
+            "Tastatur" to 110, "Wahl" to 130,
         ),
     )
 
@@ -68,7 +69,18 @@ class DeviceCasesTest {
     @Test fun missingSpaceWithTypoInSecondWordIsSplit() {
         // Original bot "muss nicht" nicht an (Leerzeichen fehlt + t fehlt)
         val core: MBoardCore = deviceCore(mapOf("muss" to 11.82, "nicht" to 30.0))
+        // ohne eigenes Wortpaar keine Trennung (sonst würde jede unbekannte Zusammensetzung getrennt)
+        assertEquals(Decision.KeepTyped, core.explain("mussnich", "müssen", "musst"))
+        core.pairs.add("muss", "nicht", 1.0, 0L, config.halfLifeDays)
         assertEquals(Decision.Correct("muss nicht"), core.explain("mussnich", "müssen", "musst"))
+    }
+
+    @Test fun unknownCompoundIsNotSplitIntoItsKnownParts() {
+        // "Tastaturlayout" steht in keinem Wörterbuch; beide Teile sind bekannt, wurden aber nie als zwei Wörter hintereinander getippt
+        val core: MBoardCore = deviceCore(mapOf("Layout" to 4.0, "Modell" to 5.0))
+        assertEquals(Decision.KeepTyped, core.explain("Tastaturlayout"))
+        // auch nicht mit Tippfehler-Abstand im rechten Teil (Mehrzahl)
+        assertEquals(Decision.KeepTyped, core.explain("Wahlmodelle"))
     }
 
     @Test fun warwStaysWarUntilPairRichtigWaereIsLearned() {

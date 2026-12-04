@@ -224,7 +224,11 @@ object ProbabilityModel {
 
     /**
      * Eigene Wort-Trennung ("mussnich" -> "muss nicht"): linker Teil ist ein bekanntes Wort (Wörterbuch oder eigene Punkte), rechter Teil
-     * ein eigenes Wort im erlaubten Abstand (auch genau gleich).  Gewogen wie Mehrwort-Vorschläge des Originals (Leerzeichen fehlt je Lücke).
+     * ein eigenes Wort im erlaubten Abstand (auch genau gleich), das schon nach dem linken Teil getippt wurde (eigenes Wortpaar).
+     * Gewogen wie Mehrwort-Vorschläge des Originals (Leerzeichen fehlt je Lücke).
+     * WHY nur bekanntes Wortpaar: eine Zusammensetzung, die in keinem Wörterbuch steht ("Tastaturlayout", "Wortfamilie"), besteht auch aus
+     *     zwei bekannten Wörtern und würde sonst immer getrennt (Getipptes wiegt nur U).  Ihre Teile stehen nie als zwei Wörter hintereinander,
+     *     "muss nicht" schon.  Ohne Baustein "Wortpaare": keine eigene Trennung.
      * WHY eigene: das Original bietet eine Trennung mit zusätzlichem Tippfehler im rechten Teil nicht an (2 Fehler), eigene Wörter nie.
      * WHY rechts nur eigene Wörter: genau gleiche Wörterbuch-Teile schlägt das Original schon selbst vor; eigene Wörter sind wenige (Zeitbedarf).
      * WHY Schreibweise des rechten Teils wie gelernt: nach dem Leerzeichen steht ein Nomen groß, alles andere wie gespeichert.
@@ -235,8 +239,11 @@ object ProbabilityModel {
         if (typed.length < 2 * minPart) return emptyList()
         return (minPart..typed.length - minPart).flatMap { cut ->
             val left: String = typed.substring(0, cut)
-            if (!isKnownWord(left, input, data, config)) emptyList() else
-                Scoring.nearOwnWords(typed.substring(cut), data.words, input.nowMs, config, minScore = 0.0).map { "$left ${it.entry.word}" }
+            val prev: String? = PairStore.usablePrev(left, atSentenceStart = false, config)
+            if (prev == null || !isKnownWord(left, input, data, config)) emptyList() else
+                Scoring.nearOwnWords(typed.substring(cut), data.words, input.nowMs, config, minScore = 0.0)
+                    .filter { data.pairs.scoreAt(prev, it.entry.word, input.nowMs, config.halfLifeDays) > 0.0 }
+                    .map { "$left ${it.entry.word}" }
         }
     }
 
