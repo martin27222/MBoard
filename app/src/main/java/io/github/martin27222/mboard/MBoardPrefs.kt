@@ -6,6 +6,9 @@ package io.github.martin27222.mboard
 import android.content.SharedPreferences
 import helium314.keyboard.latin.utils.Log
 import io.github.martin27222.mboard.core.CoreConfig
+import io.github.martin27222.mboard.core.DictScale
+import io.github.martin27222.mboard.core.DictScaleKind
+import io.github.martin27222.mboard.core.ProbabilityConfig
 import io.github.martin27222.mboard.core.ScoreScale
 import io.github.martin27222.mboard.core.ScoringModel
 import kotlin.math.roundToInt
@@ -53,6 +56,34 @@ object MBoardPrefs {
     const val PAIRS_ENABLED: String = "mboard_pairs_enabled"
     const val PAIR_BONUS: String = "mboard_pair_bonus"
     const val MAX_PAIRS: String = "mboard_max_pairs"
+    const val PROB_CORRECTION_RATIO: String = "mboard_prob_correction_ratio"
+    const val PROB_CONSCIOUS_FACTOR: String = "mboard_prob_conscious_factor"
+    const val PROB_CORRECTION_PAIR_FACTOR: String = "mboard_prob_correction_pair_factor"
+    const val PROB_FOLLOW_UP: String = "mboard_prob_follow_up"
+    const val PROB_CASE_CHANGED: String = "mboard_prob_case_changed"
+    const val PROB_ALPHA: String = "mboard_prob_alpha"
+    const val PROB_PAIR_PRIOR: String = "mboard_prob_pair_prior"
+    const val PROB_MEANT_PRIOR: String = "mboard_prob_meant_prior"
+    const val PROB_TOUCH_SHARE: String = "mboard_prob_touch_share"
+    const val PROB_FREQUENCY_EXPONENT: String = "mboard_prob_frequency_exponent"
+
+    /** Präfix der Einstellungen je Wörterbuch-Sprache ([DictScale]); Schlüssel = Präfix + Wert + "_" + Sprache. */
+    private const val DICT_PREFIX: String = "mboard_dict_"
+    private const val DICT_KIND: String = "kind"
+    private const val DICT_ANCHOR_SHARE: String = "anchor_share"
+    private const val DICT_STEP: String = "step"
+    private const val DICT_ANCHOR_RANK: String = "anchor_rank"
+    private const val DICT_RANKS_PER_STEP: String = "ranks_per_step"
+    private const val DICT_ZIPF_SUM: String = "zipf_sum"
+
+    fun dictKindKey(language: String): String = dictKey(DICT_KIND, language)
+    fun dictAnchorShareKey(language: String): String = dictKey(DICT_ANCHOR_SHARE, language)
+    fun dictStepKey(language: String): String = dictKey(DICT_STEP, language)
+    fun dictAnchorRankKey(language: String): String = dictKey(DICT_ANCHOR_RANK, language)
+    fun dictRanksPerStepKey(language: String): String = dictKey(DICT_RANKS_PER_STEP, language)
+    fun dictZipfSumKey(language: String): String = dictKey(DICT_ZIPF_SUM, language)
+
+    private fun dictKey(value: String, language: String): String = "$DICT_PREFIX${value}_$language"
 
     /** Einzige Quelle der Startwerte. */
     val DEFAULTS: CoreConfig = CoreConfig()
@@ -111,7 +142,50 @@ object MBoardPrefs {
         pairBonus = number(prefs, PAIR_BONUS, DEFAULTS.pairBonus),
         maxPairs = number(prefs, MAX_PAIRS, DEFAULTS.maxPairs.toDouble()).roundToInt(),
         scoringModel = byName(prefs, SCORING_MODEL, ScoringModel.entries, DEFAULTS.scoringModel),
+        probability = probability(prefs),
     )
+
+    private fun probability(prefs: SharedPreferences): ProbabilityConfig {
+        val d: ProbabilityConfig = DEFAULTS.probability
+        return d.copy(
+            correctionRatio = number(prefs, PROB_CORRECTION_RATIO, d.correctionRatio),
+            consciousFactor = number(prefs, PROB_CONSCIOUS_FACTOR, d.consciousFactor),
+            correctionPairFactor = number(prefs, PROB_CORRECTION_PAIR_FACTOR, d.correctionPairFactor),
+            followUpFactor = number(prefs, PROB_FOLLOW_UP, d.followUpFactor),
+            caseChanged = number(prefs, PROB_CASE_CHANGED, d.caseChanged),
+            alpha = number(prefs, PROB_ALPHA, d.alpha),
+            pairPrior = number(prefs, PROB_PAIR_PRIOR, d.pairPrior),
+            meantPrior = number(prefs, PROB_MEANT_PRIOR, d.meantPrior),
+            touchShare = number(prefs, PROB_TOUCH_SHARE, d.touchShare),
+            frequencyExponent = number(prefs, PROB_FREQUENCY_EXPONENT, d.frequencyExponent),
+            dictionaryScales = dictionaryScales(prefs),
+        )
+    }
+
+    /**
+     * Startwerte je Sprache ([DictScale.DEFAULTS]), überschrieben für jede Sprache mit eigener Einstellung.
+     * WHY alle Sprachen mit Einstellung, nicht nur geladene: die Einstellungs-Seite zeigt auch Sprachen, die gerade nicht aktiv sind.
+     */
+    private fun dictionaryScales(prefs: SharedPreferences): Map<String, DictScale> {
+        val configured: Set<String> = prefs.all.keys.filter { it.startsWith(DICT_PREFIX) }.map { it.substringAfterLast('_') }.toSet()
+        return DictScale.DEFAULTS + configured.associateWith { dictionaryScale(prefs, it) }
+    }
+
+    /** Skala einer Sprache aus den Einstellungen; fehlende Werte aus [DictScale.templateOf]. */
+    fun dictionaryScale(prefs: SharedPreferences, language: String): DictScale {
+        val kind: DictScaleKind = byName(prefs, dictKindKey(language), DictScaleKind.entries, DictScale.defaultOf(language).kind)
+        return when (val template: DictScale = DictScale.templateOf(language, kind)) {
+            is DictScale.Log -> template.copy(
+                anchorShare = number(prefs, dictAnchorShareKey(language), template.anchorShare),
+                step = number(prefs, dictStepKey(language), template.step),
+            )
+            is DictScale.Rank -> template.copy(
+                anchorRank = number(prefs, dictAnchorRankKey(language), template.anchorRank),
+                ranksPerStep = number(prefs, dictRanksPerStepKey(language), template.ranksPerStep),
+                zipfSum = number(prefs, dictZipfSumKey(language), template.zipfSum),
+            )
+        }
+    }
 
     /**
      * Gespeichert als Name ([ScoreScale.name]).  Unbekannter Name -> Fehler, [readConfig] nimmt dann die Startwerte und loggt.

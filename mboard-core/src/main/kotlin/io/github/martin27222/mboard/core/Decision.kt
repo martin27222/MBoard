@@ -43,9 +43,19 @@ data class DecisionInput(
 
 /**
  * Gelerntes und Sprachlage, gegen die eine Eingabe bewertet wird.
- * [conscious]: Zähler "bewusst" je Wort (Zurücknehmen, Neu-Tippen; E2), nur vom Wahrscheinlichkeitsmodell gelesen.
+ * Nur vom Wahrscheinlichkeitsmodell gelesen: [conscious] (Zähler "bewusst" je Wort, E2), [meant] (Zähler "gemeint", E4),
+ * [corrections] (Korrektur-Paare, E11), [fingers] (Streuung der Tipps für die Glockenkurve, E5).
  */
-class ScoringData(val words: WordStore, val pairs: PairStore, val typos: TypoTable, val conscious: WordStore, val language: LanguageContext)
+class ScoringData(
+    val words: WordStore,
+    val pairs: PairStore,
+    val typos: TypoTable,
+    val conscious: WordStore,
+    val meant: MeantCounts,
+    val corrections: CorrectionPairs,
+    val fingers: FingerOffsets,
+    val language: LanguageContext,
+)
 
 /** Gelernte Punkte eines Worts samt Sprachprofil ([Scoring.personal]). */
 class Personal(val score: Double, val profile: Map<String, Double>)

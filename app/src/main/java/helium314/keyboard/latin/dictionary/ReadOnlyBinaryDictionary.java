@@ -97,6 +97,20 @@ public final class ReadOnlyBinaryDictionary extends Dictionary {
         return NOT_A_PROBABILITY;
     }
 
+    // MBOARD: Folgewort-Daten (Anschlussstelle 10)
+    @Override
+    public int mboardNgramFrequency(final String prevWord, final String word) {
+        if (mLock.readLock().tryLock()) {
+            try {
+                return mBinaryDictionary.getNgramProbability(new NgramContext(new NgramContext.WordInfo(prevWord)), word);
+            } finally {
+                mLock.readLock().unlock();
+            }
+        }
+        return NOT_A_PROBABILITY;
+    }
+    // MBOARD Ende
+
     @Override
     public int getMaxFrequencyOfExactMatches(final String word) {
         if (mLock.readLock().tryLock()) {

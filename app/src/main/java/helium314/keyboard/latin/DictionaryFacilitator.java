@@ -140,6 +140,9 @@ public interface DictionaryFacilitator {
 
     /** frequency (0..255) of the word per locale whose main dictionary contains it */
     @NonNull Map<Locale, Integer> mboardMainDictionaryFrequencies(final String word);
+
+    /** Haeufigkeitswert von word nach prevWord je Sprache (Folgewort-Daten des Hauptwoerterbuchs). */
+    @NonNull Map<Locale, Integer> mboardMainDictionaryNgramFrequencies(final String prevWord, final String word);
     // MBOARD Ende
 
     boolean isValidSuggestionWord(final String word);

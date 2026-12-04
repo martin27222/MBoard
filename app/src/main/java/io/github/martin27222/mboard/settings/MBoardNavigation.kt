@@ -20,6 +20,7 @@ object MBoardDestination {
     const val AppRules: String = "mboard_app_rules"
     const val DecisionLog: String = "mboard_decision_log"
     const val Fingers: String = "mboard_fingers"
+    const val Probability: String = "mboard_probability"
 }
 
 fun NavGraphBuilder.mboardDestinations(goBack: () -> Unit) {
@@ -29,6 +30,7 @@ fun NavGraphBuilder.mboardDestinations(goBack: () -> Unit) {
     composable(MBoardDestination.AppRules) { AppRulesScreen(onClickBack = goBack) }
     composable(MBoardDestination.DecisionLog) { DecisionLogScreen(onClickBack = goBack) }
     composable(MBoardDestination.Fingers) { FingerOffsetScreen(onClickBack = goBack) }
+    composable(MBoardDestination.Probability) { ProbabilityScreen(onClickBack = goBack) }
 }
 
 @Composable

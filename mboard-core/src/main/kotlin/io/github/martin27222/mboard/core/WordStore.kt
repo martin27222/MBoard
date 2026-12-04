@@ -117,6 +117,10 @@ class WordStore(initial: Collection<WordEntry>, private val sink: WordSink, priv
      */
     fun totalAt(nowMs: Long, halfLifeDays: Double): Double = map.values.sumOf { Decay.scoreAt(it, nowMs, halfLifeDays) }
 
+    /** Wie [totalAt], nur Einträge, deren Schlüssel mit [prefix] beginnt ([PairStore.totalAfter]).  WHY ohne [snapshot]: keine Kopie je Tastendruck. */
+    fun totalWithPrefix(prefix: String, nowMs: Long, halfLifeDays: Double): Double =
+        map.values.filter { it.word.startsWith(prefix) }.sumOf { Decay.scoreAt(it, nowMs, halfLifeDays) }
+
     private companion object {
         const val UNDO_EPSILON: Double = 1e-6
     }

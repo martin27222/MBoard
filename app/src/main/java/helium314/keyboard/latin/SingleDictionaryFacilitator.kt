@@ -123,6 +123,10 @@ class SingleDictionaryFacilitator(private val dict: Dictionary) : DictionaryFaci
     // WHY isValidWord zusaetzlich: dict ist hier nicht immer binaer; ohne bekannte Haeufigkeit gilt 0 (Sprache stimmt, Haeufigkeit unbekannt)
     override fun mboardMainDictionaryFrequencies(word: String): Map<Locale, Int> =
         if (dict.isValidWord(word)) mapOf(mainLocale to dict.getFrequency(word).coerceAtLeast(0)) else emptyMap()
+
+    // WHY ohne Wert -> leer: der Kern nutzt dann f des Worts allein
+    override fun mboardMainDictionaryNgramFrequencies(prevWord: String, word: String): Map<Locale, Int> =
+        dict.mboardNgramFrequency(prevWord, word).takeIf { it >= 0 }?.let { mapOf(mainLocale to it) } ?: emptyMap()
     // MBOARD Ende
 
     override fun removeWord(word: String) {}

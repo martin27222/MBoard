@@ -39,6 +39,7 @@ import io.github.martin27222.mboard.core.ShortcutHit
 import io.github.martin27222.mboard.core.TouchInput
 import io.github.martin27222.mboard.core.WordForms
 import java.lang.ref.WeakReference
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReferenceArray
 import kotlin.math.roundToInt
@@ -402,18 +403,20 @@ object MBoardBridge {
         ngramContext.getNthPrevWord(1)?.toString()?.takeIf { it.isNotEmpty() }
 
     /**
-     * Geladene Sprachen und Abfrage "Häufigkeitswert je Hauptwörterbuch, in dem das Wort steht" (Sprachcode ohne Land: en_US und en_GB = "en",
-     * der größere Wert zählt).
+     * Geladene Sprachen und Abfragen "Häufigkeitswert je Hauptwörterbuch, in dem das Wort steht" und "… nach dem Wort davor"
+     * (Sprachcode ohne Land: en_US und en_GB = "en", der größere Wert zählt).
      */
     private fun languageSource(facilitator: DictionaryFacilitator): LanguageSource = LanguageSource(
         available = facilitator.mboardLocales().map { it.language }.filter { it.isNotEmpty() }.toSet(),
-        frequenciesOf = { word ->
-            facilitator.mboardMainDictionaryFrequencies(word).entries
-                .filter { it.key.language.isNotEmpty() }
-                .groupBy({ it.key.language }, { it.value })
-                .mapValues { (_, values) -> values.max() }
-        },
+        frequenciesOf = { word -> byLanguage(facilitator.mboardMainDictionaryFrequencies(word)) },
+        ngramFrequenciesOf = { prev, word -> byLanguage(facilitator.mboardMainDictionaryNgramFrequencies(prev, word)) },
     )
+
+    /** Sprachcode ohne Land; mehrere Wörterbücher einer Sprache: der größere Wert. */
+    private fun byLanguage(values: Map<Locale, Int>): Map<String, Int> =
+        values.entries.filter { it.key.language.isNotEmpty() }
+            .groupBy({ it.key.language }, { it.value })
+            .mapValues { (_, list) -> list.max() }
 
     private fun learnContext(
         loaded: MBoardCore,

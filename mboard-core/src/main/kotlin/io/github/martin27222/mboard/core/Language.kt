@@ -62,7 +62,15 @@ data class WordLanguages(val parts: List<Set<String>>) {
  * Sprachlage zum Entscheidungszeitpunkt: [shares] eingefroren, [lookup] fragt die Hauptwörterbücher des Originals:
  * Häufigkeitswert f (0..255) je Sprache, in deren Hauptwörterbuch das Wort steht.
  */
-class LanguageContext(val shares: LanguageShares, private val lookup: (String) -> Map<String, Int>) {
+/**
+ * [lookup]: Häufigkeitswert f je Sprache ([LanguageSource.frequenciesOf]).
+ * [ngramLookup]: f des Worts nach dem Wort davor je Sprache ([LanguageSource.ngramFrequenciesOf]).
+ */
+class LanguageContext(
+    val shares: LanguageShares,
+    private val lookup: (String) -> Map<String, Int>,
+    private val ngramLookup: (String, String) -> Map<String, Int>,
+) {
     /**
      * Sprachen, in deren Hauptwörterbuch [word] steht; auch die klein beginnende Form zählt ("The" am Satzanfang -> "the").
      * Leer bei abgeschaltetem Baustein (ohne Abfrage).
@@ -73,11 +81,20 @@ class LanguageContext(val shares: LanguageShares, private val lookup: (String) -
      * Häufigkeitswert f je Sprache für [word] oder seine klein beginnende Form (der größere zählt); leer = in keinem Hauptwörterbuch.
      * WHY auch bei abgeschaltetem Baustein Sprache: das Wahrscheinlichkeitsmodell braucht die Häufigkeit unabhängig vom Sprach-Vektor.
      */
-    fun frequencies(word: String): Map<String, Int> {
+    fun frequencies(word: String): Map<String, Int> = withLowerForm(word, lookup)
+
+    /**
+     * f von [word] nach [prev] je Sprache (Folgewort-Daten des Wörterbuchs), auch die klein beginnende Form (der größere zählt).
+     * Steht das Paar nicht im Wörterbuch, liefert das Original f des Worts allein (Rückfall ohne Abschlag, `ProbabilityUtils::backoff`).
+     */
+    fun ngramFrequencies(prev: String, word: String): Map<String, Int> = withLowerForm(word) { ngramLookup(prev, it) }
+
+    /** [query] für [word] und seine klein beginnende Form; je Sprache der größere Wert. */
+    private fun withLowerForm(word: String, query: (String) -> Map<String, Int>): Map<String, Int> {
         val lower: String = WordForms.lowerFirst(word)
-        if (lower == word) return lookup(word)
-        val exact: Map<String, Int> = lookup(word)
-        val lowered: Map<String, Int> = lookup(lower)
+        if (lower == word) return query(word)
+        val exact: Map<String, Int> = query(word)
+        val lowered: Map<String, Int> = query(lower)
         return (exact.keys + lowered.keys).associateWith { maxOf(exact[it] ?: 0, lowered[it] ?: 0) }
     }
 
@@ -102,7 +119,10 @@ class LanguageContext(val shares: LanguageShares, private val lookup: (String) -
     fun profileFactor(profile: Map<String, Double>, config: CoreConfig): Double = shares.overlap(profile, config.languageWeight)
 
     companion object {
-        val NONE: LanguageContext = LanguageContext(LanguageShares.NONE) { emptyMap() }
+        /** Ohne Folgewort-Daten. */
+        val NO_NGRAMS: (String, String) -> Map<String, Int> = { _, _ -> emptyMap() }
+
+        val NONE: LanguageContext = LanguageContext(LanguageShares.NONE, { emptyMap() }, NO_NGRAMS)
     }
 }
 

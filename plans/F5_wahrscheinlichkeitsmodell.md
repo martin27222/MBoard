@@ -38,9 +38,9 @@ Kürzel | Satzanfang groß | App-Ausnahmen | „gewolltes Neu-Tippen“ | Sprach
 ## Schritte (je ein PR mit APK)
 
 1. **Häufigkeit und Entscheidung.** (gebaut; Abweichungen: Modell-Wahl als `ScoringModel` + `when` statt Schnittstelle `WeightModel`; Folgefehler F schon hier; Wörterbuch-Umrechnung über Ankerwörter je Wörterbuch, HU nach Rang, s. README_MBOARD_MODELL.md)  `CoreConfig.languageFloor` Standard 0,08 statt 0,125 (Vorgabe Martin, gilt für beide Modelle; README_MBOARD_CORE.md und Tests anpassen).  `WeightModel` mit 2 Umsetzungen (Punkte = heutiger Code, Wahrscheinlichkeit); Kandidaten-Sammlung gemeinsam; Config-Wert `scoringModel`.  Brücke liefert f je Kandidat und Sprache (`Dictionary.getFrequency`, Erweiterung Anschlussstelle 10).  Zähler „bewusst“ als Ablage auf `WordStore` (wie `PairStore`).  Vertippen vorerst nur mit Startquoten.  Protokoll: beide Modelle nebeneinander (nur je übernommenem Wort gerechnet).
-2. **Fehler-Modell.**  Korrektur-Paare (E11): Erkennung als Erweiterung der Regel „drittes Wort“ auf nicht autokorrigierte Wörter (gleiche Ähnlichkeits-Prüfung).  Zähler „gemeint“ (auf `WordStore`, gelernt unter denselben Bedingungen wie die Fehler-Tabelle, auch bei Punkte-Modell), Quoten, Folgefehler, Glockenkurve.
-3. **Paare.**  Summe je Wort davor im `PairStore`; Folgewort-Abfrage über die Brücke (`BinaryDictionary.getNgramProbability`, heute von keiner Klasse des Originals nach außen gegeben → neue Funktion an Anschlussstelle 10).
-4. **Abgleich.**  Fehlfälle als Tests, Startwerte nachstellen, Einstellungen, README (Regeln, Fahrplan, Datenbank-Version).
+2. **Fehler-Modell.** (gebaut, mit 3 und 4 in einem PR, Vorgabe Martin; Abweichungen: Zähler „gemeint“ als eigene Klasse `MeantCounts` auf `WordStore`; Lernen aus Korrekturen schon ab 2 Buchstaben, sonst wäre „is“ → „ist“ nie lernbar; Groß/klein als eigener Schritt, Quote 0,2, Ergebnis der Prüfung von PR 37)  Korrektur-Paare (E11): Erkennung als Erweiterung der Regel „drittes Wort“ auf nicht autokorrigierte Wörter (gleiche Ähnlichkeits-Prüfung).  Zähler „gemeint“ (auf `WordStore`, gelernt unter denselben Bedingungen wie die Fehler-Tabelle, auch bei Punkte-Modell), Quoten, Folgefehler, Glockenkurve.
+3. **Paare.** (gebaut; Abweichung: bewusst außerhalb der Paar-Mischung, s. README_MBOARD_MODELL.md)  Summe je Wort davor im `PairStore`; Folgewort-Abfrage über die Brücke (`BinaryDictionary.getNgramProbability`, heute von keiner Klasse des Originals nach außen gegeben → neue Funktion an Anschlussstelle 10).
+4. **Abgleich.** (gebaut: Tests, Einstellungs-Seite mit Startwerten und Umrechnung je Sprache, README; offen: Startwerte am Alltag nachstellen.  E10 hier mit umgesetzt, nur beim Wahrscheinlichkeitsmodell)  Fehlfälle als Tests, Startwerte nachstellen, Einstellungen, README (Regeln, Fahrplan, Datenbank-Version).
 
 ## Fertig, wenn
 
@@ -68,7 +68,7 @@ Neuronale Modelle | 3er-Ketten | Nachkorrektur | eigene Wort-Trennung (der Kern 
 
 ## Offen / unverifiziert
 
-- E10 gilt für Wort, Paar und Fehler-Schritte gemeinsam (`Learner`); Zurücknehmen zieht denselben Anteil wieder ab → Anteil am Wort merken.  Wirkung auf das Punkte-Modell (gleiche Ablage, E8): dort zählen stehen gelassene Tippfehler dann ebenfalls weniger.
+- E10 gilt für Wort, Paar und Zähler „gemeint“ gemeinsam (`Learner`); Zurücknehmen zieht denselben Anteil wieder ab (Anteil am Wort gemerkt).  Nur beim Wahrscheinlichkeitsmodell; das Punkte-Modell lernt volle Punkte.
 - U aus dem Nachbau (`README_MBOARD_MODELL.md`): 10⁻⁸ ließ „wortlämhe“ und „dothst“ stehen, 10⁻¹⁰ korrigiert sie, dafür wird ein unbekannter Name („Xinner“ → „Inner“) einmal korrigiert, bis er zurückgenommen ist (E2).
 - Abweichung von der Grill-Annahme „gemessene Quote neues Wort“: die Quote allein reicht nicht, weil sie sich auf unzählige mögliche neue Wörter verteilt → U.
 - Skala von f geprüft (2026-12-04, README_MBOARD_MODELL.md "Häufigkeit").  Format des Rückgabewerts von `getNgramProbability` (vermutlich f des Paars, 16 Stufen zwischen f des Worts und 255).

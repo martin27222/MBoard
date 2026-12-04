@@ -34,6 +34,10 @@ class MemoryPersistence : Persistence {
     override val typoJournal: MemoryJournalSink = MemoryJournalSink()
     override val conscious: MemoryWordSink = MemoryWordSink()
     override val consciousJournal: MemoryJournalSink = MemoryJournalSink()
+    override val meant: MemoryWordSink = MemoryWordSink()
+    override val meantJournal: MemoryJournalSink = MemoryJournalSink()
+    override val corrections: MemoryWordSink = MemoryWordSink()
+    override val correctionJournal: MemoryJournalSink = MemoryJournalSink()
     val savedFingers: MutableMap<FingerKey, FingerStats> = mutableMapOf()
     override val fingers: FingerSink = object : FingerSink {
         override fun upsert(row: FingerRow) { savedFingers[row.key] = row.stats }
@@ -61,11 +65,12 @@ class MemoryPersistence : Persistence {
         savedWords.values.toList(), savedShortcuts.toMap(), savedRules.toMap(), savedStats.toMap(), savedJournal.toList(),
         savedPairs.values.toList(), pairJournal.saved.toList(), typos.saved.values.toList(), typoJournal.saved.toList(),
         savedFingers.map { FingerRow(it.key, it.value) }, conscious.saved.values.toList(), consciousJournal.saved.toList(),
+        meant.saved.values.toList(), meantJournal.saved.toList(), corrections.saved.values.toList(), correctionJournal.saved.toList(),
     )
 }
 
 /** Kein Wörterbuch geladen: Sprache wirkt nicht (Tests, die nur Wort-Scores prüfen). */
-val NO_LANGUAGES: LanguageSource = LanguageSource(emptySet()) { emptyMap() }
+val NO_LANGUAGES: LanguageSource = LanguageSource(emptySet(), { emptyMap() }, LanguageContext.NO_NGRAMS)
 
 /** Häufigkeitswert für Wörter aus [dictionaries] (Tests, in denen nur "steht im Wörterbuch" zählt). */
 const val ANY_F: Int = 150
@@ -74,15 +79,24 @@ const val ANY_F: Int = 150
 fun dictionaries(vararg byLanguage: Pair<String, Set<String>>): LanguageSource =
     frequencies(*byLanguage.map { (language, words) -> language to words.associateWith { ANY_F } }.toTypedArray())
 
-/** Hauptwörterbücher mit Häufigkeitswert f je Wort, z.B. `frequencies("de" to mapOf("der" to 216, "sondern" to 159))`. */
-fun frequencies(vararg byLanguage: Pair<String, Map<String, Int>>): LanguageSource =
-    LanguageSource(byLanguage.map { it.first }.toSet()) { word ->
-        byLanguage.mapNotNull { (language, words) -> words[word]?.let { language to it } }.toMap()
+/**
+ * Hauptwörterbücher mit Häufigkeitswert f je Wort, z.B. `frequencies("de" to mapOf("der" to 216, "sondern" to 159))`.
+ * [ngrams]: f nach dem Wort davor, Schlüssel "davor wort" je Sprache; fehlendes Paar = f allein (wie das Original).
+ */
+fun frequencies(vararg byLanguage: Pair<String, Map<String, Int>>, ngrams: Map<String, Map<String, Int>> = emptyMap()): LanguageSource {
+    val lookup: (String) -> Map<String, Int> = { word -> byLanguage.mapNotNull { (language, words) -> words[word]?.let { language to it } }.toMap() }
+    return LanguageSource(byLanguage.map { it.first }.toSet(), lookup) { prev, word ->
+        lookup(word).mapValues { (language, f) -> ngrams[language]?.get("$prev $word") ?: f }
     }
+}
 
 /** Punkte-Modell (Stufe 1 bis 3).  WHY: die Tests vor Stufe 5 prüfen dessen Regeln; Standard ist jetzt das Wahrscheinlichkeitsmodell. */
 // WHY Untergrenze 0,125: die Rechenbeispiele der Tests wurden damit aufgestellt (Start jetzt 0,08)
 val POINTS_CONFIG: CoreConfig = CoreConfig(scoringModel = ScoringModel.POINTS, languageFloor = 0.125)
+
+/** Daten der Bewertung wie im Kern ([MBoardCore.decide]), mit eigener Sprachlage. */
+fun MBoardCore.scoringData(language: LanguageContext): ScoringData =
+    ScoringData(words, pairs, typos, conscious, meant, corrections, fingers, language)
 
 fun newCore(persistence: MemoryPersistence = MemoryPersistence(), config: CoreConfig = POINTS_CONFIG): MBoardCore =
     MBoardCore(MemoryPersistence().state(), persistence, config)
