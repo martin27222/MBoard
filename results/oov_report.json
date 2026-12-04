@@ -1,0 +1,322 @@
+{
+ "tokens_je_quellart": {
+  "leipzig": 150387891,
+  "subtitles": 700313688
+ },
+ "unbekannt_%_aller_tokens_ohne_satzanfang": {
+  "leipzig": 6.56,
+  "subtitles": 5.29
+ },
+ "unbekannte_typen": {
+  "leipzig": 2461723,
+  "subtitles": 906549
+ },
+ "liste": {
+  "eintraege": 300000,
+  "hunspell_geprueft": 140495,
+  "hunspell_ok": 10899,
+  "kleinste_anzahl_in_liste": 8
+ },
+ "schwellen": [
+  {
+   "min_gesamt": 3,
+   "min_leipzig": 0,
+   "hunspell": false,
+   "woerter": 285602,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.838,
+    "subtitles": 2.905
+   }
+  },
+  {
+   "min_gesamt": 3,
+   "min_leipzig": 0,
+   "hunspell": true,
+   "woerter": 10899,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.026,
+    "subtitles": 0.063
+   }
+  },
+  {
+   "min_gesamt": 3,
+   "min_leipzig": 2,
+   "hunspell": false,
+   "woerter": 162771,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.818,
+    "subtitles": 2.378
+   }
+  },
+  {
+   "min_gesamt": 3,
+   "min_leipzig": 2,
+   "hunspell": true,
+   "woerter": 4894,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.025,
+    "subtitles": 0.029
+   }
+  },
+  {
+   "min_gesamt": 3,
+   "min_leipzig": 5,
+   "hunspell": false,
+   "woerter": 121124,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.74,
+    "subtitles": 2.137
+   }
+  },
+  {
+   "min_gesamt": 3,
+   "min_leipzig": 5,
+   "hunspell": true,
+   "woerter": 2198,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.02,
+    "subtitles": 0.012
+   }
+  },
+  {
+   "min_gesamt": 5,
+   "min_leipzig": 0,
+   "hunspell": false,
+   "woerter": 285602,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.838,
+    "subtitles": 2.905
+   }
+  },
+  {
+   "min_gesamt": 5,
+   "min_leipzig": 0,
+   "hunspell": true,
+   "woerter": 10899,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.026,
+    "subtitles": 0.063
+   }
+  },
+  {
+   "min_gesamt": 5,
+   "min_leipzig": 2,
+   "hunspell": false,
+   "woerter": 162771,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.818,
+    "subtitles": 2.378
+   }
+  },
+  {
+   "min_gesamt": 5,
+   "min_leipzig": 2,
+   "hunspell": true,
+   "woerter": 4894,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.025,
+    "subtitles": 0.029
+   }
+  },
+  {
+   "min_gesamt": 5,
+   "min_leipzig": 5,
+   "hunspell": false,
+   "woerter": 121124,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.74,
+    "subtitles": 2.137
+   }
+  },
+  {
+   "min_gesamt": 5,
+   "min_leipzig": 5,
+   "hunspell": true,
+   "woerter": 2198,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.02,
+    "subtitles": 0.012
+   }
+  },
+  {
+   "min_gesamt": 10,
+   "min_leipzig": 0,
+   "hunspell": false,
+   "woerter": 252671,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.754,
+    "subtitles": 2.882
+   }
+  },
+  {
+   "min_gesamt": 10,
+   "min_leipzig": 0,
+   "hunspell": true,
+   "woerter": 10899,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.026,
+    "subtitles": 0.063
+   }
+  },
+  {
+   "min_gesamt": 10,
+   "min_leipzig": 2,
+   "hunspell": false,
+   "woerter": 144303,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.736,
+    "subtitles": 2.373
+   }
+  },
+  {
+   "min_gesamt": 10,
+   "min_leipzig": 2,
+   "hunspell": true,
+   "woerter": 4894,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.025,
+    "subtitles": 0.029
+   }
+  },
+  {
+   "min_gesamt": 10,
+   "min_leipzig": 5,
+   "hunspell": false,
+   "woerter": 107448,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.667,
+    "subtitles": 2.136
+   }
+  },
+  {
+   "min_gesamt": 10,
+   "min_leipzig": 5,
+   "hunspell": true,
+   "woerter": 2198,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.02,
+    "subtitles": 0.012
+   }
+  },
+  {
+   "min_gesamt": 20,
+   "min_leipzig": 0,
+   "hunspell": false,
+   "woerter": 134468,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.426,
+    "subtitles": 2.726
+   }
+  },
+  {
+   "min_gesamt": 20,
+   "min_leipzig": 0,
+   "hunspell": true,
+   "woerter": 10063,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.024,
+    "subtitles": 0.061
+   }
+  },
+  {
+   "min_gesamt": 20,
+   "min_leipzig": 2,
+   "hunspell": false,
+   "woerter": 88351,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.417,
+    "subtitles": 2.333
+   }
+  },
+  {
+   "min_gesamt": 20,
+   "min_leipzig": 2,
+   "hunspell": true,
+   "woerter": 4559,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.023,
+    "subtitles": 0.029
+   }
+  },
+  {
+   "min_gesamt": 20,
+   "min_leipzig": 5,
+   "hunspell": false,
+   "woerter": 68393,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.38,
+    "subtitles": 2.122
+   }
+  },
+  {
+   "min_gesamt": 20,
+   "min_leipzig": 5,
+   "hunspell": true,
+   "woerter": 2037,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.018,
+    "subtitles": 0.012
+   }
+  },
+  {
+   "min_gesamt": 30,
+   "min_leipzig": 0,
+   "hunspell": false,
+   "woerter": 92634,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.237,
+    "subtitles": 2.624
+   }
+  },
+  {
+   "min_gesamt": 30,
+   "min_leipzig": 0,
+   "hunspell": true,
+   "woerter": 5233,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.014,
+    "subtitles": 0.047
+   }
+  },
+  {
+   "min_gesamt": 30,
+   "min_leipzig": 2,
+   "hunspell": false,
+   "woerter": 65726,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.232,
+    "subtitles": 2.296
+   }
+  },
+  {
+   "min_gesamt": 30,
+   "min_leipzig": 2,
+   "hunspell": true,
+   "woerter": 2478,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.013,
+    "subtitles": 0.024
+   }
+  },
+  {
+   "min_gesamt": 30,
+   "min_leipzig": 5,
+   "hunspell": false,
+   "woerter": 52436,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 2.207,
+    "subtitles": 2.105
+   }
+  },
+  {
+   "min_gesamt": 30,
+   "min_leipzig": 5,
+   "hunspell": true,
+   "woerter": 1085,
+   "abgedeckt_%_aller_tokens": {
+    "leipzig": 0.011,
+    "subtitles": 0.01
+   }
+  }
+ ]
+}
