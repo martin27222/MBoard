@@ -13,6 +13,11 @@ on:
 permissions:
   contents: write
 
+# WHY Versatz: Repo 2026-12 neu angelegt, Laufnummern begannen wieder bei 1; altes Repo endete bei .83.
+# Ohne Versatz wäre der versionCode kleiner als die installierte Version → kein Update.  Nie verkleinern.
+env:
+  MBOARD_BUILD_OFFSET: 100
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -54,8 +59,8 @@ jobs:
           MBOARD_KEYSTORE_PASSWORD: ${{ secrets.MBOARD_KEYSTORE_PASSWORD }}
           MBOARD_KEY_ALIAS: ${{ secrets.MBOARD_KEY_ALIAS }}
           MBOARD_KEY_PASSWORD: ${{ secrets.MBOARD_KEY_PASSWORD }}
-          MBOARD_BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          export MBOARD_BUILD_NUMBER=$((GITHUB_RUN_NUMBER + MBOARD_BUILD_OFFSET))
           chmod +x gradlew
           ./gradlew assembleRelease
 
@@ -96,14 +101,18 @@ jobs:
         run: |
           apk=$(ls apk/*.apk)
           version=$(basename "$apk" -release.apk | sed 's/^MBoard_//')
+          build_num=${version##*.}
+          # WHY fester Name: Direktlink .../releases/latest/download/MBoard.apk bleibt immer gleich (README).
+          # Nur ein APK-Asset, damit Obtainium nicht nachfragt, welche Datei.
+          mv "$apk" apk/MBoard.apk
           if [ "$IS_MAIN" = "true" ]; then
             latest_tag=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || echo "none.0")
             latest_num=${latest_tag##*.}
-            echo "Lauf ${GITHUB_RUN_NUMBER}, bisher neueste: ${latest_tag}"
-            # WHY Vergleich der Laufnummer: sie bestimmt den versionCode; nur ein höherer darf „neueste“ werden.
-            if [ "$GITHUB_RUN_NUMBER" -gt "$latest_num" ]; then flags="--latest"; else flags="--latest=false"; fi
+            echo "Build ${build_num}, bisher neueste: ${latest_tag}"
+            # WHY Vergleich der Build-Nummer: sie bestimmt den versionCode; nur ein höherer darf „neueste“ werden.
+            if [ "$build_num" -gt "$latest_num" ]; then flags="--latest"; else flags="--latest=false"; fi
           else
             flags="--prerelease"
           fi
-          gh release create "v$version" "$apk" --target "$GITHUB_SHA" --title "MBoard $version" \
+          gh release create "v$version" apk/MBoard.apk --target "$GITHUB_SHA" --title "MBoard $version" \
             --notes "Branch ${GITHUB_REF_NAME}, Commit ${GITHUB_SHA::8}" $flags
