@@ -27,11 +27,15 @@ object SentenceStart {
      * [complete]: der Text reicht bis zum Feldanfang (kürzer als angefragt).
      * Satzanfang = Feldanfang, neue Zeile oder Wort davor endet mit . ! ?
      * Kein Satzanfang nach ".." oder "…" (Vorgabe Martin), Ordnungszahl ("3."), Initiale/Abkürzung ("z. B.", "d.h.", "bzw.").
+     * Kein Satzanfang, wenn das Wort an Ziffern klebt ("1x").
      */
     fun isAt(textBeforeCursor: CharSequence, complete: Boolean): Boolean {
-        val beforeWord: String = textBeforeCursor.toString()
-            .dropLastWhile { it.isLetterOrDigit() || it in WORD_INNER }
-            .dropLastWhile { it in OPENING_MARKS }
+        val text: String = textBeforeCursor.toString()
+        val token: String = text.takeLastWhile { it.isLetterOrDigit() || it in WORD_INNER }
+        // WHY: Ziffern beginnen beim Original kein Wort (SpacingAndPunctuations.isWordCodePoint) -> beginnt das Zeichen-Stück
+        // mit einer Ziffer, startet das getippte Wort mitten darin ("1x": Wort "x") und klebt an der Zahl wie "Ende.weiter".
+        if (token.firstOrNull()?.isDigit() == true) return false
+        val beforeWord: String = text.dropLast(token.length).dropLastWhile { it in OPENING_MARKS }
         if (beforeWord.isEmpty()) return complete
         if (!beforeWord.last().isWhitespace()) return false // "Ende.weiter", Wort klebt am Zeichen davor
         val gap: String = beforeWord.takeLastWhile { it.isWhitespace() }
