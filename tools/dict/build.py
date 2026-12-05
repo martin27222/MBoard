@@ -134,7 +134,7 @@ def read_vocab() -> tuple[list[str], dict[str, int], dict[str, list[str]]]:
             elif s.startswith("bigram=") and cur is not None:
                 b, fv = s[7:].rsplit(",f=", 1)
                 old_next.setdefault(cur, []).append((int(fv), b))
-    old_next = {a: [b for _, b in sorted(v)] for a, v in old_next.items()}
+    old_next = {a: [b for _, b in sorted(v, reverse=True)] for a, v in old_next.items()}  # WHY reverse: höchstes f = Rang 1
     return words, {w: i for i, w in enumerate(words)}, old_next
 
 

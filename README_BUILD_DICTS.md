@@ -61,9 +61,22 @@ EN-Leipzig (2026-12 vorhanden): `eng_news` 2025/24/23/20/19/18, `eng_newscrawl-p
   - Heuristik „tippfehler“ trifft auch echte Wörter (ok, shh, cmd, env) → gehört in die Grauzone.  Seltene echte Wörter nahe an häufigen („wether“/„whether“) sind unkritisch: das Wahrscheinlichkeitsmodell korrigiert nach Häufigkeit (`README_MBOARD_MODELL.md`).
   - EN-Entscheidungen: Ziel en-US → britische Schreibungen raus (eigenes en-GB-Wörterbuch existiert); Kurzformen ohne Apostroph (dont, im) und ohne g (goin) raus, damit die Tastatur sie korrigiert.
 
+## Ergebnisse
+
+| | DE (Lauf 6) | EN (Lauf 8) |
+|---|---|---|
+| Basis HeliBoard: Wörter / Paare | 1.343.314 / 140.208 | 160.715 / 481.875 |
+| Neue Wörter (ab 10) | 49.355 | 58.239 |
+| Paare | 1.386.772 | 1.568.348 |
+| Folgewort unter Top-3 (News / Untertitel), alt → neu | 5,6 → 18,9 % / 6,7 → 21,1 % | 13,4 → 25,3 % / 16,1 → 25,3 % |
+| Folgewort in Liste, alt → neu | 5,6 → 33,1 % / 6,7 → 38,4 % | 13,4 → 39,9 % / 16,1 → 45,2 % |
+| Unbekannte Testwörter, alt → neu | 6,9 → 5,1 % / 7,2 → 4,0 % | 7,6 → 3,9 % / 6,6 → 5,5 % |
+| Dateigröße | 16,1 MB | 7,7 MB |
+
 ## Paare gegen Wörter
 
 - Kürzen der seltensten Paare kostet kaum Trefferquote (DE: 3,48 Mio. → 1,38 Mio. Paare, Trefferquote fast gleich).
+- EN 2026-12 (Lauf 8): Grenze nicht erreicht (Körper 7,7 MB von 16 MiB) → Paare begrenzen nur `PAIR_MIN_COUNT`/`PAIR_MIN_PROB`/`MAX_NEXT`.  Reserve für mehr Folgewörter je Wort ungenutzt (nicht gemessen).
 - Neue Wörter verdrängen Paare.  Ein Lauf misst das: Varianten mit verschiedener Mindestanzahl (`NEW_WORD_VARIANTS`, plus „keine neuen Wörter“) aus derselben Zählung, je Paare, Trefferquote, Anteil unbekannter Wörter.  Ausgeliefert wird `NEW_WORD_FINAL`.
 
 ## Neue Sprache
@@ -77,5 +90,5 @@ Eintrag in `tools/dict/languages.py` (Basis-Wortliste, Leipzig-Korpusnamen `<iso
 
 - Push auf einen Arbeitszweig startet „MBoard APK“ (nur `dict-de` ausgenommen) → Lauf abbrechen oder direkt auf `dict-de` arbeiten.
 - Workflow-Datei heißt `dict-de.yml`, obwohl sprachunabhängig: umbenannte, nur manuell startbare Workflows sind per API nicht startbar (404), solange sie nicht auf `main` liegen.
-- EN-Laufzeit: Download ~18 min, Diagnose ~45 min.
+- EN-Laufzeit: Download ~18 min, Diagnose ~45 min, Bau ~2 h 45 min.
 - Kandidaten-Anzahlen seltener Wörter leicht zu niedrig (Einmal-Vorkommen werden zwischendurch verworfen, Speicher).
