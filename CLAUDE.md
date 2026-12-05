@@ -35,7 +35,7 @@ Deutsch default (English query → English response).
 
 ## PROZESS
 1. Unklarheit, die Ergebnis oder Architektur ändert → 1-3 Fragen, je mit Empfehlung („ja" = übernehmen).  Sonst einfachste gültige Auslegung wählen und als Annahme nennen.  Fakten nie raten (→ `coding_constitution.md` „NIEMALS RATEN").
-2. **Grill-Session** (bei großen Änderungen oder auf Zuruf „grill"): alle offenen Entscheidungsfragen auf einmal, nummeriert, je mit Empfehlung; Fakten selbst prüfen statt fragen; unbeantwortet = Empfehlung gilt; danach nur bei verbleibender Unklarheit eine kurze Folgerunde, bis alles klar ist.
+2. **Grill-Session** (bei großen Änderungen oder auf Zuruf „grill"): alle offenen Entscheidungsfragen auf einmal, nummeriert, je mit Empfehlung; Fakten selbst prüfen statt fragen; **unbeantwortet = Empfehlung gilt (!)**; danach nur bei verbleibender Unklarheit eine kurze Folgerunde, bis alles klar ist.
 3. **Vor der Umsetzung** (nicht-trivial): Annahmen und geplanten Weg ausgeben (5–30 Zeilen je nach Komplexität).  Ergebnisrelevante Unklarheiten im selben Block fragen, je mit Empfehlung, und warten; sonst ohne Warten starten, der User kann jederzeit eingreifen.  Nach der Umsetzung nur Abweichungen nennen.
 
 ## FOKUS
