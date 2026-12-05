@@ -1,11 +1,18 @@
-# Baut ein deutsches HeliBoard-Wörterbuch aus main_de + Leipzig-Korpora + OpenSubtitles und vergleicht es mit main_de.
+# Baut ein HeliBoard-Wörterbuch (Sprache wählbar) aus der HeliBoard-Basis + Leipzig-Korpora + OpenSubtitles und vergleicht es mit der Basis.
 # WHY GitHub Actions: Quellen sind aus der Claude-Cloud nicht erreichbar.  WHY eigener Branch ohne App-Code: kein APK-Pre-Release.
-name: Dict DE
+# WHY Dateiname dict-de.yml trotz aller Sprachen: nur manuell startbare Workflows werden von GitHub nur unter einem schon
+# registrierten Pfad gefunden (Umbenennen → Start per API 404, solange die Datei nicht auf main liegt).
+name: Dict
 
 # WHY nur manuell: Bau dauert ~1 h und ist nur nach Änderung der Quellen/Skripte nötig, nicht bei jedem Push.
 on:
   workflow_dispatch:
     inputs:
+      lang:
+        description: 'Sprache (tools/dict/languages.py)'
+        type: choice
+        options: [de, en]
+        required: true
       diagnose:
         description: 'Nur Diagnose: Kandidatenliste mit Filter-Grund statt Wörterbuch'
         type: boolean
@@ -32,13 +39,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: data
-          key: dict-de-data-v1-${{ hashFiles('tools/dict/download.py') }}
+          key: dict-${{ inputs.lang }}-data-v2-${{ hashFiles('tools/dict/download.py', 'tools/dict/languages.py') }}
       - name: Download
         run: python tools/dict/download.py data
+        env:
+          DICT_LANG: ${{ inputs.lang }}
       - name: Bauen und vergleichen
         run: python tools/dict/build.py data out
         env:
           DIAGNOSE: ${{ inputs.diagnose && '1' || '0' }}
+          DICT_LANG: ${{ inputs.lang }}
       - name: Bericht
         if: always()
         run: |
@@ -48,25 +58,26 @@ jobs:
           done
       - name: Prüfen (dicttool info)
         if: ${{ !inputs.diagnose }}
-        run: java -jar data/dicttool_aosp.jar info out/main_de_mboard.dict | head -20 || true
+        run: java -jar data/dicttool_aosp.jar info out/main_${{ inputs.lang }}_mboard.dict | head -20 || true
       - name: Ergebnis in Branch ablegen
         # WHY: Artefakt-Downloads sind aus der Claude-Cloud gesperrt, Git nicht.  Push mit GITHUB_TOKEN löst keinen neuen Lauf aus.
         run: |
-          mkdir -p results
+          dir="results/${{ inputs.lang }}"
+          mkdir -p "$dir"
           # WHY Schleife: Diagnose-Lauf erzeugt andere Dateien als der Bau
-          for f in main_de_mboard.dict report.json candidates.tsv.gz filter_report.json; do
-            if [ -f "out/$f" ]; then cp "out/$f" results/; fi
+          for f in main_${{ inputs.lang }}_mboard.dict report.json candidates.tsv.gz filter_report.json; do
+            if [ -f "out/$f" ]; then cp "out/$f" "$dir/"; fi
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add results
-          git commit -m "Tools: Dict: Ergebnis Lauf ${{ github.run_number }}"
+          git commit -m "Tools: Dict: Ergebnis ${{ inputs.lang }} Lauf ${{ github.run_number }}"
           # WHY rebase: während des Laufs (~1,5 h) können Commits auf den Branch kommen → sonst Push abgelehnt, Ergebnis weg
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: main_de_mboard
+          name: main_${{ inputs.lang }}_mboard
           path: out/
           retention-days: 14
