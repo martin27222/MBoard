@@ -41,4 +41,11 @@ class SentenceStartTest {
         assertFalse(at("Komma, hallo"))
         assertFalse(at("Ende.weiter"))
     }
+
+    @Test fun wordAttachedToDigitsIsNoSentenceStart() {
+        assertFalse(at("1x"))
+        assertFalse(at("Gut. 3d"))
+        assertTrue(at("abc123"))
+        assertTrue(at("Gut. x1"))
+    }
 }
