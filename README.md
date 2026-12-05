@@ -14,8 +14,8 @@ Kotlin + Java (UI/Logik) | C++ via JNI (Wörterbuch-Engine, `app/src/main/jni/`)
 
 ## Befehle
 
-- **CI (Standardweg):** `.github/workflows/mboard-apk.yml` baut bei Push auf main (nicht bei reinen `.md`-Änderungen; neuerer Push bricht älteren Bau ab) `assembleRelease` → Artefakt `MBoard-release`.  Branch-APK nur per Knopf (Actions → MBoard APK → Run workflow; von Claude gestartet scheitert der Release-Schritt mit 403).  Upstream-Workflow „Test build“ (läuft bei jedem PR) in Actions deaktivieren (WHY: dauerhaft rot, s. Fallen; per Klick statt Dateiänderung, damit Upstream-Updates konfliktfrei bleiben).
-- **Release / Obtainium:** Jeder Lauf erstellt ein GitHub-Release `v<version>-mboard.<build>` mit der APK als `MBoard.apk` (`main` → Release, manueller Lauf auf anderem Branch → Pre-Release).  Obtainium: App-URL `https://github.com/martin27222/MBoard` (öffentlich, kein Token nötig); Pre-Releases nur bei Bedarf einschließen.  Nutzer-Startseite: `.github/README.md` (GitHub zeigt sie vor dieser Datei).  „Neueste“ = main-Release mit höchster Build-Nummer (Release-Schritt serialisiert, s. Workflow).
+- **CI (Standardweg):** `.github/workflows/mboard-apk.yml`: Push auf main (nicht bei reinen `.md`-Änderungen) führt nur `:mboard-core:test` aus.  APK (`assembleRelease` → Artefakt `MBoard-release`) + Release nur per „Run workflow“ (Actions → MBoard APK) bzw. Zuruf „bauen“: Claude startet `gh api -X POST repos/martin27222/MBoard/actions/workflows/mboard-apk.yml/dispatches -f ref=main` (getestet 2026-12-05, Release-Schritt ok).  WHY: Constitution „Bau/Release nur auf Zuruf“.  Neuerer Lauf bricht älteren ab.  Upstream-Workflow „Test build“ (läuft bei jedem PR) in Actions deaktivieren (WHY: dauerhaft rot, s. Fallen; per Klick statt Dateiänderung, damit Upstream-Updates konfliktfrei bleiben).
+- **Release / Obtainium:** Jeder Bau-Lauf erstellt ein GitHub-Release `v<version>-mboard.<build>` mit der APK als `MBoard.apk` (`main` → Release, manueller Lauf auf anderem Branch → Pre-Release).  Obtainium: App-URL `https://github.com/martin27222/MBoard` (öffentlich, kein Token nötig); Pre-Releases nur bei Bedarf einschließen.  Nutzer-Startseite: `.github/README.md` (GitHub zeigt sie vor dieser Datei).  „Neueste“ = main-Release mit höchster Build-Nummer (Release-Schritt serialisiert, s. Workflow).
 - **Version:** CI setzt Build-Nummer = Laufnummer + `MBOARD_BUILD_OFFSET` (100, WHY: Repo 2026-12 neu angelegt, altes endete bei .83), `versionCode = upstream × 1000 + Build-Nummer`, `versionName = <upstream>-mboard.<build>` (`MBOARD_BUILD_NUMBER`) → jedes Release ist ein Update.
 - **Signatur:** Repo-Secrets `MBOARD_KEYSTORE_BASE64`, `MBOARD_KEYSTORE_PASSWORD`, `MBOARD_KEY_ALIAS`, `MBOARD_KEY_PASSWORD`.  Ohne Secrets: Debug-Schlüssel je Lauf → APK installierbar, aber nicht als Update über eine frühere.  Schlüssel nie ändern (sonst Neuinstallation = gelernte Daten weg, außer per Export).
 - **Lokal:** `./gradlew assembleRelease` (Android SDK + NDK nötig).  In Claude-Cloud-Sessions nicht möglich (`dl.google.com` gesperrt) → CI.
@@ -35,7 +35,7 @@ app/src/main/jni/                       — C++ Wörterbuch-Engine (Original, ni
 Autokorrektur (Ziel, Regeln, Fahrplan, Anschlussstellen, Grenzen): `README_MBOARD_CORE.md` | Wahrscheinlichkeitsmodell (Formeln, Startwerte, Nachbau): `README_MBOARD_MODELL.md` | Upstream-Updates: `README_UPSTREAM.md` | Original-README: `README_HELIBOARD.md`
 
 ## Projektregeln
-- PRs sofort mergen, ohne auf den Bau („MBoard APK") zu warten (Auto-Merge, Vorgabe Martin).  WHY: main baut nach dem Merge ohnehin; Warten verdoppelt die Bauzeit.  Ein Release entsteht nur bei grünem Bau auf main.
+- PRs sofort mergen, ohne auf CI zu warten (Vorgabe Martin).  WHY: main prüft nach dem Merge ohnehin.  Ein Release entsteht nur bei „bauen“ und grünem Bau.
 - Merge-Methode immer **Merge-Commit**, nie Squash/Rebase.  WHY: Squash trennt den HeliBoard-Verlauf → jedes Upstream-Update wird zum Großkonflikt.
 
 ## Fallen
